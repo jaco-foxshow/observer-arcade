@@ -9,14 +9,14 @@
 <main class="cabinet">
 <header class="top">
   <div class="brand"><span class="brandmark"><b>60</b><span>M’ONSTER</span></span><span class="separator"></span><span class="brandtext">OBSERVER GUILD<br><b>觀察者公會　街機部門</b></span></div>
-  <div class="topactions"><span class="version">V0.1.4 · 試玩版</span><button id="mobileRanks" class="small mobile-only" aria-label="本機紀錄">紀錄</button><button id="sound" aria-label="音效開關" class="small">音效 ON</button><button id="pause" class="small">暫停</button></div>
+  <div class="topactions"><span class="version">V0.1.5 · 試玩版</span><button id="mobileRanks" class="small mobile-only" aria-label="雲端排行榜">紀錄</button><button id="sound" aria-label="音效開關" class="small">音效 ON</button><button id="pause" class="small">暫停</button></div>
 </header>
 <div class="titlebar"><div><span class="eyebrow">EXORCIST / ARCADE</span><h1>驅魔人<span class="dash">－</span><strong>帝獄</strong></h1></div><div class="subtitle">守護封印之門<br><span>渦流。封印。釋放。</span></div></div>
 <section class="machine">
 <aside class="left">
   <div class="panel scorepanel"><div class="label">SCORE / 積分</div><div id="score" class="score">000000</div><div class="little"><span>最高紀錄</span><b id="best">000000</b></div><div class="little"><span>相剋連擊</span><b id="combo" class="gold">×1.0</b></div></div>
   <div class="panel statuspanel"><div class="label">EXORCIST / 帝獄狀態</div><div class="portrait"><canvas id="portrait" width="80" height="70"></canvas></div><div class="elementline"><span id="currentDot" class="element-dot violet"></span><strong id="currentName">紫 · 基礎型態</strong></div><div class="sealbox"><canvas id="sealIcon" width="32" height="32"></canvas><div><span class="label">牢籠玉璽</span><div id="sealName">空位</div></div></div><div class="boss-seals"><div class="label">BOSS 玉璽 · 2格</div><div class="boss-slots"><div class="boss-slot"><canvas id="bossSlot0" width="28" height="28"></canvas><span id="bossInfo0">空位</span></div><div class="boss-slot"><canvas id="bossSlot1" width="28" height="28"></canvas><span id="bossInfo1">空位</span></div></div></div><div class="little"><span>帝獄生命</span><b id="healthTotal">5/5</b></div><div id="health" class="bars life-bars"></div><div class="little"><span>封印門</span><div id="gate" class="bars gate"></div></div></div>
-  <div class="panel local"><div class="label">LOCAL KING / 本機紀錄</div><ol id="leaders"></ol><div class="muted">僅儲存在此瀏覽器</div></div>
+  <div class="panel local"><div class="label">GLOBAL KING / 雲端排行榜</div><ol id="leaders"></ol><div class="muted" id="rankStatus">連接雲端排行榜…</div></div>
 </aside>
 <div class="center">
   <div class="arenahead"><div><b id="wave">WAVE 01</b><span id="phase">等待挑戰</span></div><span id="clock">00:00</span></div>
@@ -24,9 +24,9 @@
   <div class="overlay" id="overlay">
     <div class="menu" id="startMenu"><div class="menu-kicker">60M’ONSTER ORIGINAL</div><canvas id="hero" width="112" height="100"></canvas><div class="pixel-title">EXORCIST</div><h2>帝獄：封印之門</h2><p>擊倒惡魔，封印牠的玉璽。<br>切換屬性，守住最後的防線。</p><button id="start" class="primary" disabled>讀取素材…</button><button class="textbtn" id="how">玩法說明</button></div>
     <div class="menu hidden" id="helpMenu"><div class="menu-kicker">HOW TO PLAY</div><h2>封印作戰</h2><div class="helptext"><p><b>移動</b> 方向鍵 / WASD · 手機左側虛擬搖桿</p><p><b>渦流</b> 空白鍵 / J（可按住） · 手機渦流鍵</p><p><b>封印</b> Z / K（按住並靠近玉璽） · 手機封印鍵</p><p><b>釋放</b> X / L（射出牢籠玉璽，貫穿一列魔物）</p><p>紅剋綠、綠剋藍、藍剋紅。相剋傷害 ×2，被剋傷害 ×0.5。無玉璽時為紫色基礎攻擊。</p><p>小怪、中怪有 50% 機率掉落玉璽。牢籠僅一格，小怪只能一次性釋放，中怪可持續發射元素渦流，釋放後清空。敵人越過底線會傷害封印門。</p><p>擊倒魔王生命 +1；30% 掉落魔王玉璽。封印後獨立保留兩枚，第三枚蓋掉最舊，不可釋放。火：攻擊範圍擴大；草：抵擋三次、耗盡後冷卻 10 秒；水：每 10 秒回一滴血。同屬性 BUFF 不疊加。</p><p>每三波為一輪，自然生物與神話生物交替出現。</p></div><button class="primary" id="back">返回</button></div>
-    <div class="menu hidden" id="ranksMenu"><div class="menu-kicker">LOCAL KING</div><h2>本機紀錄</h2><ol id="mobileLeaders"></ol><p>僅儲存在此瀏覽器</p><button class="primary" id="ranksBack">返回</button></div>
+    <div class="menu hidden" id="ranksMenu"><div class="menu-kicker">GLOBAL KING</div><h2>雲端排行榜</h2><ol id="mobileLeaders"></ol><p id="mobileRankStatus">連接雲端排行榜…</p><button class="primary" id="ranksBack">返回</button></div>
     <div class="menu hidden" id="pauseMenu"><div class="menu-kicker">PAUSED</div><h2>暫停中</h2><button class="primary" id="resume">繼續挑戰</button><button class="textbtn" id="quit">回到主畫面</button></div>
-    <div class="menu hidden" id="endMenu"><div class="menu-kicker">MISSION FAILED</div><h2 id="resultTitle">封印之門失守</h2><div class="end-score" id="finalScore">0</div><p id="resultStats"></p><form id="saveForm"><label for="nickname">留下你的暱稱</label><input maxlength="16" id="nickname" placeholder="旅人" autocomplete="off"><button type="submit" class="primary">登錄本機紀錄</button></form><div id="savedNotice" class="hidden">紀錄已登錄</div><button class="primary secondary" id="retry">再挑戰一次</button><button class="textbtn" id="endHome">回到主畫面</button></div>
+    <div class="menu hidden" id="endMenu"><div class="menu-kicker">MISSION FAILED</div><h2 id="resultTitle">封印之門失守</h2><div class="end-score" id="finalScore">0</div><p id="resultStats"></p><form id="saveForm"><label>登錄角色：<b id="nickname">確認角色中…</b></label><button type="submit" id="saveScoreButton" class="primary">登錄雲端紀錄</button></form><div id="savedNotice" class="hidden">紀錄已登錄</div><button class="primary secondary" id="retry">再挑戰一次</button><button class="textbtn" id="endHome">回到主畫面</button></div>
   </div></div>
   <div class="arenafloor"><span><i></i> SEAL GATE</span><span id="message">封印之門等待守護者</span></div>
   <div class="touchcontrols" aria-label="觸控操作"><div id="joystick" class="joystick" role="group" aria-label="虛擬搖桿：拖曳移動帝獄"><span class="joystick-guide" aria-hidden="true"></span><span id="joystickKnob" class="joystick-knob" aria-hidden="true"></span></div><div class="actionpad"><button data-key="KeyZ" class="absorb" aria-label="按住封印">封印</button><button data-key="KeyX" class="release" aria-label="釋放玉璽">釋放</button><button data-key="Space" class="shoot" aria-label="按住渦流">渦流</button></div></div>
@@ -41,6 +41,6 @@
 </main>
 <script src="sprites.js?v=0.1.4"></script>
 <script src="sounds.js?v=0.1.4"></script>
-<script src="game.js?v=0.1.4"></script>
+<script src="game.js?v=0.1.5"></script>
 </body>
 </html>
