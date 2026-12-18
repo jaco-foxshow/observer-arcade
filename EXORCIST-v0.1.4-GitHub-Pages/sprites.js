@@ -1,5 +1,9 @@
-/* V0.1.4: independent PNG resources. Relative URLs work on GitHub Pages subpaths. */
+/* V0.1.6: independent PNG resources. Relative URLs work on GitHub Pages subpaths. */
 const PIXEL_ASSETS = {
+  "hero-rider": "assets/images/hero/hero-rider.png",
+  "hero-speed": "assets/images/hero/hero-speed.png",
+  "shot-wrench": "assets/images/projectiles/shot-wrench.png",
+  "shot-ironball": "assets/images/projectiles/shot-ironball.png",
   "hero-violet": "assets/images/hero/hero-violet.png",
   "hero-red": "assets/images/hero/hero-red.png",
   "hero-green": "assets/images/hero/hero-green.png",
@@ -57,5 +61,5 @@ const PIXEL_ASSETS = {
 const PIXEL_IMAGES = {};
 const spritesReady = Promise.all(Object.entries(PIXEL_ASSETS).map(([key,src])=>new Promise((resolve,reject)=>{
  const image=new Image(); image.onload=()=>{PIXEL_IMAGES[key]=image; resolve()};
- image.onerror=()=>reject(new Error("無法載入圖片："+src)); image.src=src;
+ image.onerror=()=>reject(new Error("無法載入圖片："+src)); image.src=src+"?v=016";
 })));

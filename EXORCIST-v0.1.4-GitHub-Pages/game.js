@@ -22,7 +22,11 @@ function poly(g,points,col){ // integer scan-line rasterization keeps handmade a
 function rect(g,x,y,w,h,c){g.fillStyle=c;g.fillRect(Math.round(x),Math.round(y),Math.round(w),Math.round(h))}
 function makeSprite(w,h,draw){const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d');g.imageSmoothingEnabled=false;draw(g);return c}
 function pixelAsset(key){return PIXEL_IMAGES[key]}
-const heroSprites={};for(const c of Object.keys(palette)){const spr=pixelAsset('hero-'+c);heroSprites[c]={normal:spr,absorb:spr}}
+const heroSprites={};for(const c of [...Object.keys(palette),'rider','speed']){const spr=pixelAsset('hero-'+c);heroSprites[c]={normal:spr,absorb:spr}}
+// Cosmetic form selection only: permanent boss seals retain their existing buff logic.
+const riderForm=p=>p?.bossSeals?.length>=2?'speed':p?.bossSeals?.length===1?'rider':null;
+const heroKey=p=>riderForm(p)||p?.color||'violet';
+const riderShots={rider:pixelAsset('shot-wrench'),speed:pixelAsset('shot-ironball')};
 const families=['nature','myth'],tierNames={normal:'小怪',medium:'中怪',boss:'魔王'};
 const familyName=f=>f==='myth'?'神話':'自然';
 const monsters={},seals={},shots={};
@@ -221,7 +225,7 @@ function kill(e,attacker,expelled=false){
  if(boss){game.health++;game.maxHealth=Math.max(game.maxHealth,game.health);game.shake=.25;nextWave();msg('魔王擊倒！生命 +1'+(game.drops.some(d=>d.type==='boss'&&d.t===12)?' · 魔王玉璽掉落！':''),3.5);hud(true)}
 }
 function hit(e,amount,attacker,expelled=false){const mul=beats[attacker]===e.color?2:beats[e.color]===attacker?.5:1;e.hp-=amount*mul;e.flash=.1;burst(e.x,e.y,palette[attacker]?.glow||'#d29efa',3,35);if(e.hp<=0){e.dead=true;kill(e,attacker,expelled)}}
-function playerShot(){const p=game.player,c=p.seal?.type==='medium'?p.seal.color:'violet';game.bullets.push({x:p.x,y:p.y-23,v:-300,color:c,t:2,r:hasBuff(p,'red')?6:3,age:0});p.shotCD=.17;tone(c==='red'?210:c==='green'?370:c==='blue'?510:290,.045,'square',.012,120)}
+function playerShot(){const p=game.player,c=p.seal?.type==='medium'?p.seal.color:'violet';game.bullets.push({x:p.x,y:p.y-23,v:-300,color:c,t:2,r:hasBuff(p,'red')?6:3,age:0,art:riderForm(p)});p.shotCD=.17;tone(c==='red'?210:c==='green'?370:c==='blue'?510:290,.045,'square',.012,120)}
 function expel(){const p=game?.player;if(!p||state!=='playing'||p.expelCD>0)return;if(!p.seal){msg('牢籠沒有額外封印的玉璽');return}const seal=p.seal;game.expels.push({x:p.x,y:p.y-12,...seal,v:-240,r:hasBuff(p,'red')?23:17,t:2.1,already:new Set()});burst(p.x,p.y,palette[seal.color].glow,20,90);p.color='violet';p.seal=null;p.expelCD=.3;msg('玉璽釋放！貫穿沿途魔物');tone(110,.24,'sawtooth',.06,550);hud(true)}
 function sealDrop(d){
  const p=game.player;
@@ -292,13 +296,13 @@ function update(dt){
 }
 const hudText=(id,value)=>{const el=$(id),v=String(value);if(el.textContent!==v)el.textContent=v};
 function hud(force=false){
- const g=game,p=g?.player,col=p?.color||'violet',wave=g?.wave||1;
+ const g=game,p=g?.player,col=p?.color||'violet',form=heroKey(p),wave=g?.wave||1;
  hudText('score',String(g?.score||0).padStart(6,'0'));hudText('combo','×'+(g?.combo||1).toFixed(1));hudText('wave','WAVE '+String(wave).padStart(2,'0'));hudText('phase',g?('第'+waveRound(wave)+'輪 · '+familyName(waveFamily(wave))+(isBoss()?'魔王':'魔物')):'等待挑戰');hudText('clock',fmt(g?.time||0));
  hudText('message',g?(g.msgT>0?g.message:(p.seal?'可釋放玉璽，貫穿魔物':'封印玉璽，取得能力')):'封印之門等待守護者');
- if(force||hud.lastColor!==col){$('currentDot').style.background=palette[col].glow;$('currentDot').style.color=palette[col].glow;}hudText('currentName',palette[col].title);if(force||hud.lastColor!==col)$('currentName').style.color=palette[col].glow;
+ if(force||hud.lastColor!==col){$('currentDot').style.background=palette[col].glow;$('currentDot').style.color=palette[col].glow;}hudText('currentName',form==='rider'?'末日騎士'+(col==='violet'?'':' · '+zh(col)):form==='speed'?'SPEED Rider'+(col==='violet'?'':' · '+zh(col)):palette[col].title);if(force||hud.lastColor!==col)$('currentName').style.color=palette[col].glow;
  hudText('sealName',sealLabel(p?.seal));$('sealName').style.color=p?.seal?palette[p.seal.color].glow:'';
  const sealKey=p?.seal?[p.seal.family,p.seal.color,p.seal.type].join('-'):'';
- if(force||hud.lastColor!==col){drawCanvas('portrait',heroSprites[col].normal);hud.lastColor=col}
+ if(force||hud.lastForm!==form){drawCanvas('portrait',heroSprites[form].normal);hud.lastForm=form}hud.lastColor=col;
  if(force||hud.sealKey!==sealKey){drawSealIcon(p?.seal);hud.sealKey=sealKey}
  const buffKey=(p?.bossSeals||[]).map(d=>d.family+d.color).join(',');
  if(force||hud.buffKey!==buffKey){
@@ -340,21 +344,26 @@ function draw(t){
  for(const d of g.drops){const color=palette[d.color].glow;if(d.t<2&&Math.floor(t/90)%2===0)continue;const size=d.type==='boss'?22:d.type==='medium'?19:16;ring(d.x,d.y,size*.52+(Math.sin(t*.009)+1),d.type==='boss'?'#f6cc6a':color);spriteFit(ctx,sealArt(d),d.x,d.y,size,size+1);if(d.pull){for(let k=0;k<7;k++){let q=((k/7+t*.0015)%1),xx=d.x+(p.x-d.x)*q,yy=d.y+(p.y-d.y)*q;rect(ctx,xx,yy,2,2,color)}}}
  if(p.absorb){let col='#c89cf9';for(let i=0;i<4;i++){let r=17+i*8+Math.sin(t*.01+i)*3;for(let a=.8;a<Math.PI*2-.8;a+=.24){const x=p.x+Math.cos(a)*r,y=p.y+2+Math.sin(a)*r*.65;rect(ctx,x,y,2,2,col)}}for(let i=0;i<18;i++){let a=(i/18)*Math.PI*2+t*.004,r=22+((t*.022+i*17)%85);rect(ctx,p.x+Math.cos(a)*r,p.y+Math.sin(a)*r,2,2,'#975fc1')}}
  // projectiles
- for(const b of g.bullets){const size=b.r>3?1.42:1;const img=shots[b.color][Math.floor(b.age*15)%3];spriteFit(ctx,img,b.x,b.y,10*size,(b.color==='violet'?10:14)*size)}
+ for(const b of g.bullets){const size=(b.r>3?1.42:1)*1.5;
+  if(b.art){ // Weapon silhouette plus the existing sealed element's colour; hitbox is unchanged.
+   if(b.color!=='violet'){const c=palette[b.color];rect(ctx,b.x-2,b.y+4*size,4,3,c.glow);rect(ctx,b.x-1,b.y+7*size,2,3,c.light)}
+   ctx.save();ctx.translate(Math.round(b.x),Math.round(b.y));ctx.rotate(b.age*(b.art==='rider'?11:7));spriteFit(ctx,riderShots[b.art],0,0,10*size,10*size);ctx.restore()
+  }else{const img=shots[b.color][Math.floor(b.age*15)%3];spriteFit(ctx,img,b.x,b.y,10*size,(b.color==='violet'?10:14)*size)}
+ }
  for(const x of g.expels){let c=palette[x.color];ring(x.x,x.y,18,c.glow);ring(x.x,x.y+7,13,c.light);spriteFit(ctx,sealArt(x),x.x,x.y,28,30);for(let j=0;j<8;j++)rect(ctx,x.x+Math.sin(j*2.4+t*.01)*13,x.y+11+j*3,3,4,c.shadow)}
  for(const b of g.danger){let c=palette[b.color];rect(ctx,b.x-b.r-1,b.y-b.r-1,b.r*2+2,b.r*2+2,'#160e21');rect(ctx,b.x-b.r,b.y-b.r,b.r*2,b.r*2,c.light);rect(ctx,b.x-1,b.y-1,2,2,'#fff3db')}
  for(const e of g.enemies){if(e.dead)continue;let bob=Math.sin(e.age*8)*1.2,sz=e.type==='boss'?2.25:e.type==='medium'?1.15:1;ctx.globalAlpha=e.flash>0?.55:1;spriteFit(ctx,monsterArt(e),e.x,e.y+bob,32*sz,28*sz);ctx.globalAlpha=1;
-  if(e.type==='boss'){rect(ctx,e.x-43,e.y-43,86,7,'#120c1c');rect(ctx,e.x-41,e.y-41,82*clamp(e.hp/e.maxhp,0,1),3,palette[e.color].glow);ctx.font='bold 8px monospace';ctx.textAlign='center';ctx.fillStyle='#e9c9f3';ctx.fillText('DEMON LORD',Math.round(e.x),Math.round(e.y-46))}
+  if(e.type==='boss'){rect(ctx,e.x-43,e.y-43,86,7,'#120c1c');rect(ctx,e.x-41,e.y-41,82*clamp(e.hp/e.maxhp,0,1),3,palette[e.color].glow);ctx.font='bold 8px monospace';ctx.textAlign='center';ctx.fillStyle='#e9c9f3';ctx.fillText('BUG',Math.round(e.x),Math.round(e.y-46))}
   else if(e.hp<e.maxhp){rect(ctx,e.x-9,e.y-17,18,3,'#130f1e');rect(ctx,e.x-8,e.y-16,16*clamp(e.hp/e.maxhp,0,1),1,palette[e.color].glow)}
  }
  // character grounded shadow, base cage, palm effects
  rect(ctx,p.x-25,p.y+26,50,4,'#08061088');
- if(p.immune<=0||Math.floor(p.immune*13)%2===0){spriteFit(ctx,heroSprites[p.color][p.absorb?'absorb':'normal'],p.x,p.y,57,54)}
+ if(p.immune<=0||Math.floor(p.immune*13)%2===0){spriteFit(ctx,heroSprites[heroKey(p)][p.absorb?'absorb':'normal'],p.x,p.y,57,54)}
  if(p.seal){rect(ctx,p.x-2,p.y+10,4,3,palette[p.seal.color].glow)}
  if(hasBuff(p,'green')&&p.shield>0){for(let i=0;i<p.shield;i++){const a=(-2+i)*.58;rect(ctx,p.x+Math.sin(a)*28-2,p.y-10-Math.cos(a)*21,4,4,'#a9ef63')}ring(p.x,p.y,31,'#619a4a')}
  for(const v of g.particles){ctx.globalAlpha=clamp(v.t/.35,0,1);rect(ctx,v.x,v.y,v.size,v.size,v.color)}ctx.globalAlpha=1;
  ctx.font='bold 10px monospace';ctx.textAlign='center';for(const f of g.floating){ctx.globalAlpha=clamp(f.t/.4,0,1);ctx.fillStyle='#120b16';ctx.fillText(f.text,Math.round(f.x+1),Math.round(f.y+1));ctx.fillStyle=f.color;ctx.fillText(f.text,Math.round(f.x),Math.round(f.y))}ctx.globalAlpha=1;
- if(g.stageFlash>0){ctx.globalAlpha=Math.min(1,g.stageFlash*1.4);rect(ctx,70,190,220,44,'#140d20e8');rect(ctx,70,190,220,1,'#ac83c5');rect(ctx,70,233,220,1,'#ac83c5');ctx.fillStyle='#e8caf8';ctx.font='bold 20px monospace';ctx.fillText(isBoss()?'DEMON LORD':'WAVE '+String(g.wave).padStart(2,'0'),180,217);ctx.globalAlpha=1}
+ if(g.stageFlash>0){ctx.globalAlpha=Math.min(1,g.stageFlash*1.4);rect(ctx,70,190,220,44,'#140d20e8');rect(ctx,70,190,220,1,'#ac83c5');rect(ctx,70,233,220,1,'#ac83c5');ctx.fillStyle='#e8caf8';ctx.font='bold 20px monospace';ctx.fillText(isBoss()?'BUG':'WAVE '+String(g.wave).padStart(2,'0'),180,217);ctx.globalAlpha=1}
  if(g.flash>0){ctx.fillStyle='#e5556540';ctx.fillRect(0,0,W,H)}ctx.restore()
 }
 let lastDraw=0,lastVisualState='';
