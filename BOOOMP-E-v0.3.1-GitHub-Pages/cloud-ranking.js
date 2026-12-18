@@ -10,7 +10,8 @@ function connect(){
   const base='https://www.gstatic.com/firebasejs/11.10.0/firebase-';
   const [appApi,authApi,dbApi]=await Promise.all([import(base+'app.js'),import(base+'auth.js'),import(base+'database.js')]);
   const app=appApi.getApps().find(x=>x.name==='[DEFAULT]')||appApi.initializeApp(CONFIG);
-  const auth=authApi.getAuth(app);await auth.authStateReady();
+  // Match the guild's local persistence; do not migrate its session to IndexedDB.
+  const auth=authApi.initializeAuth(app,{persistence:authApi.browserLocalPersistence});await auth.authStateReady();
   return {appApi,authApi,dbApi,auth,db:dbApi.getDatabase(app)};
  })().catch(e=>{boot=null;throw e});
  return boot;
