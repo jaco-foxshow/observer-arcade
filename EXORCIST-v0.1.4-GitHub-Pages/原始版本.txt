@@ -1,0 +1,4 @@
+EXORCIST / 帝獄：封印之門 V0.1.4
+正式站來源 commit: 0eaef26ebd9b48a8c31613de24ce8cc536018214
+正式站: https://exorcist-gate-arcade.azurecob.chatgpt.site/
+本匯出僅將圖片及音效改為獨立資源，未修改遊戲規則及畫面內容。
