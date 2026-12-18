@@ -1,5 +1,6 @@
 'use strict';
 
+try{window.opener=null}catch(_){} // Same-origin guild tab can pass browser-session Auth without any token or name in the URL.
 function initializeGame(){
 const $=id=>document.getElementById(id), canvas=$('game'), ctx=canvas.getContext('2d');
 const W=360,H=480, GATE_Y=445;
@@ -137,7 +138,10 @@ if(nativeTouch){
   if(handled)prevent(e)
  },{passive:false,capture:true});
 }
-try{leaderboard=JSON.parse(localStorage.getItem('exorcist-v01-highscores')||'[]');if(!Array.isArray(leaderboard))leaderboard=[]}catch{leaderboard=[]}
+// Legacy browser scores remain untouched and cannot be attributed to a new locked identity.
+const rankingModule=import('./cloud-ranking.js?v=0.1.5');
+let rankState='連接雲端排行榜…',roundPlayer=null;
+function rankStatus(message){rankState=message;for(const id of ['rankStatus','mobileRankStatus'])$(id).textContent=message}
 // Load and play original sound-effect clips, allowing simultaneous sounds.
 const soundFiles=new Map(),soundBuffers=new Map(),mediaPools=new Map();
 let audioReady=Promise.resolve();
@@ -178,8 +182,9 @@ function activateAudio(){
  if(muted||location.protocol==='file:')return;
  try{audio=audio||new(window.AudioContext||window.webkitAudioContext)();audioReady=audio.resume().catch(()=>{});for(const key of Object.keys(SOUND_ASSETS))audioBuffer(key)}catch{}
 }
-function scoreRows(){const rows=leaderboard.slice(0,3);for(const id of ['leaders','mobileLeaders']){const el=$(id);el.replaceChildren();if(!rows.length){let li=document.createElement('li');li.textContent='尚無挑戰紀錄';el.append(li)}for(let i=0;i<rows.length;i++){const li=document.createElement('li'),span=document.createElement('span'),b=document.createElement('b');span.textContent=(i+1)+'. '+rows[i].name;b.textContent=String(rows[i].score).padStart(6,'0');li.append(span,b);el.append(li)}}$('best').textContent=String(rows[0]?.score||0).padStart(6,'0')}
+function scoreRows(){const rows=leaderboard.slice(0,3);for(const id of ['leaders','mobileLeaders']){const el=$(id);el.replaceChildren();if(!rows.length){let li=document.createElement('li');li.textContent=rankState==='雲端排行榜'?'尚無挑戰紀錄':rankState;el.append(li)}for(let i=0;i<rows.length;i++){const li=document.createElement('li'),span=document.createElement('span'),b=document.createElement('b');span.textContent=(i+1)+'. '+rows[i].name;b.textContent=String(rows[i].score).padStart(6,'0');li.append(span,b);el.append(li)}}$('best').textContent=String(rows[0]?.score||0).padStart(6,'0')}
 scoreRows();
+rankingModule.then(m=>m.watchScores(rows=>{leaderboard=rows;rankStatus('雲端排行榜');scoreRows()},()=>{leaderboard=[];rankStatus('雲端排行榜暫時無法讀取');scoreRows()})).catch(()=>{leaderboard=[];rankStatus('雲端排行榜暫時無法讀取');scoreRows()});
 const fmt=t=>{t=Math.max(0,Math.ceil(t));return String(Math.floor(t/60)).padStart(2,'0')+':'+String(t%60).padStart(2,'0')};
 const waveColor=n=>colors[(n-1+Math.floor((n-1)/3))%3];
 const WAVE_SECONDS=25;
@@ -187,6 +192,7 @@ const waveFamily=n=>families[Math.floor((n-1)/3)%families.length];
 const waveRound=n=>Math.floor((n-1)/3)+1;
 const hasBuff=(p,c)=>p.bossSeals.some(d=>d.color===c);
 function newGame(){
+ roundPlayer=rankingModule.then(m=>m.getPlayer()).then(player=>({player}),error=>({error}));
  game={time:0,wave:1,waveTime:0,spawnClock:.4,score:0,kills:0,captured:0,streak:0,combo:1,health:5,maxHealth:5,gate:8,spawnCount:0,player:{x:180,y:396,color:'violet',seal:null,bossSeals:[],shield:0,shieldCD:0,waterCD:10,shotCD:0,expelCD:0,immune:0,absorb:false},enemies:[],bullets:[],danger:[],drops:[],expels:[],particles:[],floating:[],message:'擊倒魔物，封印玉璽',msgT:5,flash:0,bossSpawned:false,stageFlash:1.8,shake:0};
  state='playing';clearInputs();setOverlay(null);$('pause').textContent='暫停';hud(true);activateAudio();tone(220,.18,'triangle',.05,440);document.activeElement?.blur();
 }
@@ -194,7 +200,7 @@ function setOverlay(name){document.body.classList.toggle('in-game',state==='play
 function msg(s,t=2.1){game.message=s;game.msgT=t}
 function home(){state='start';game=null;clearInputs();setOverlay('startMenu');$('pause').textContent='暫停';hud(true)}
 function pause(){if(state==='playing'){state='paused';clearInputs();setOverlay('pauseMenu');$('pause').textContent='繼續'}else if(state==='paused'){state='playing';clearInputs();setOverlay(null);$('pause').textContent='暫停';last=performance.now();document.activeElement?.blur()}}
-function end(reason){state='ended';clearInputs();$('resultTitle').textContent=reason;$('finalScore').textContent=String(game.score);$('resultStats').textContent='波次 '+game.wave+'　擊倒 '+game.kills+'　封印 '+game.captured+'　'+fmt(game.time);$('saveForm').classList.remove('hidden');$('savedNotice').classList.add('hidden');$('nickname').value='';setOverlay('endMenu');tone(200,.45,'sawtooth',.04,55);hud(true)}
+function end(reason){state='ended';clearInputs();$('resultTitle').textContent=reason;$('finalScore').textContent=String(game.score);$('resultStats').textContent='波次 '+game.wave+'　擊倒 '+game.kills+'　封印 '+game.captured+'　'+fmt(game.time);$('saveForm').classList.remove('hidden');$('savedNotice').classList.add('hidden');$('nickname').textContent='確認角色中…';$('saveScoreButton').disabled=false;const finished=game;roundPlayer.then(({player,error})=>{if(game===finished&&state==='ended')$('nickname').textContent=player?.name||'無法確認角色，請重新挑戰'});setOverlay('endMenu');tone(200,.45,'sawtooth',.04,55);hud(true)}
 function isBoss(){return game.wave%3===0}
 function addScore(n,x,y){game.score+=n;if(Number.isFinite(x))game.floating.push({x,y,t:.95,text:'+'+n,color:'#f7d588'})}
 function burst(x,y,color,count=12,power=65){if(touchDevice)count=Math.min(Math.ceil(count*.65),Math.max(0,120-game.particles.length));for(let i=0;i<count;i++){let a=rand(0,Math.PI*2),v=rand(15,power);game.particles.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,t:rand(.24,.65),life:.65,color,size:Math.random()>.6?3:2})}}
@@ -392,7 +398,21 @@ $('mobileRanks').onclick=()=>{
 };
 $('ranksBack').onclick=()=>setOverlay(ranksReturn);
 $('start').onclick=newGame;$('retry').onclick=newGame;$('how').onclick=()=>setOverlay('helpMenu');$('back').onclick=()=>setOverlay('startMenu');$('pause').onclick=pause;$('resume').onclick=pause;$('quit').onclick=home;$('endHome').onclick=home;$('sound').onclick=()=>{muted=!muted;$('sound').textContent=muted?'音效 OFF':'音效 ON';if(!muted){activateAudio();tone(400,.09,'triangle',.03,600)}};
-$('saveForm').onsubmit=e=>{e.preventDefault();if(state!=='ended')return;const name=$('nickname').value.trim()||'旅人';leaderboard.push({name,score:game.score,wave:game.wave,at:Date.now()});leaderboard.sort((a,b)=>b.score-a.score||a.at-b.at);leaderboard=leaderboard.slice(0,10);let saved=true;try{localStorage.setItem('exorcist-v01-highscores',JSON.stringify(leaderboard))}catch{saved=false}$('saveForm').classList.add('hidden');$('savedNotice').textContent=saved?'紀錄已登錄':'已登錄（此瀏覽器無法永久儲存）';$('savedNotice').classList.remove('hidden');scoreRows()};
+$('saveForm').onsubmit=async e=>{
+ e.preventDefault();if(state!=='ended'||$('saveScoreButton').disabled)return;
+ const finished=game,identity=roundPlayer,button=$('saveScoreButton');
+ button.disabled=true;$('savedNotice').textContent='正在同步雲端…';$('savedNotice').classList.remove('hidden');
+ try{
+  const {player,error}=await identity;if(error||!player)throw Error('無法確認遊玩角色，請重新挑戰');
+  const ranking=await rankingModule,result=await ranking.submitScore(player,finished.score);
+  if(game!==finished||state!=='ended')return;
+  $('saveForm').classList.add('hidden');$('savedNotice').textContent=result.improved?'雲端紀錄已登錄':'已保留個人最高紀錄';
+ }catch(err){
+  if(game!==finished||state!=='ended')return;
+  $('savedNotice').textContent='雲端登錄失敗：'+(err.code==='auth/operation-not-allowed'?'旅客驗證尚未開啟':err.code==='PERMISSION_DENIED'||err.code==='permission-denied'?'排行榜權限尚未開啟':err.message||'請稍後重試');
+  button.disabled=false;
+ }
+};
 hud(true);requestAnimationFrame(frame);
 
 $('start').disabled=false;$('start').textContent='開始挑戰';
