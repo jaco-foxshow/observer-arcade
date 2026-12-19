@@ -23,8 +23,9 @@ function rect(g,x,y,w,h,c){g.fillStyle=c;g.fillRect(Math.round(x),Math.round(y),
 function makeSprite(w,h,draw){const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d');g.imageSmoothingEnabled=false;draw(g);return c}
 function pixelAsset(key){return PIXEL_IMAGES[key]}
 const heroSprites={};for(const c of [...Object.keys(palette),'rider','speed']){const spr=pixelAsset('hero-'+c);heroSprites[c]={normal:spr,absorb:spr}}
-// Cosmetic form selection only: permanent boss seals retain their existing buff logic.
-const riderForm=p=>p?.bossSeals?.length>=2?'speed':p?.bossSeals?.length===1?'rider':null;
+// Rider forms upgrade only the neutral base form. A medium elemental seal takes visual priority until released.
+// Permanent boss seals and their buffs remain active in either form.
+const riderForm=p=>p?.seal?.type==='medium'?null:p?.bossSeals?.length>=2?'speed':p?.bossSeals?.length===1?'rider':null;
 const heroKey=p=>riderForm(p)||p?.color||'violet';
 const riderShots={rider:pixelAsset('shot-wrench'),speed:pixelAsset('shot-ironball')};
 const families=['nature','myth'],tierNames={normal:'小怪',medium:'中怪',boss:'魔王'};
@@ -299,7 +300,7 @@ function hud(force=false){
  const g=game,p=g?.player,col=p?.color||'violet',form=heroKey(p),wave=g?.wave||1;
  hudText('score',String(g?.score||0).padStart(6,'0'));hudText('combo','×'+(g?.combo||1).toFixed(1));hudText('wave','WAVE '+String(wave).padStart(2,'0'));hudText('phase',g?('第'+waveRound(wave)+'輪 · '+familyName(waveFamily(wave))+(isBoss()?'魔王':'魔物')):'等待挑戰');hudText('clock',fmt(g?.time||0));
  hudText('message',g?(g.msgT>0?g.message:(p.seal?'可釋放玉璽，貫穿魔物':'封印玉璽，取得能力')):'封印之門等待守護者');
- if(force||hud.lastColor!==col){$('currentDot').style.background=palette[col].glow;$('currentDot').style.color=palette[col].glow;}hudText('currentName',form==='rider'?'末日騎士'+(col==='violet'?'':' · '+zh(col)):form==='speed'?'SPEED Rider'+(col==='violet'?'':' · '+zh(col)):palette[col].title);if(force||hud.lastColor!==col)$('currentName').style.color=palette[col].glow;
+ if(force||hud.lastColor!==col){$('currentDot').style.background=palette[col].glow;$('currentDot').style.color=palette[col].glow;}hudText('currentName',form==='rider'?'末日騎士':form==='speed'?'SPEED Rider':palette[col].title);if(force||hud.lastColor!==col)$('currentName').style.color=palette[col].glow;
  hudText('sealName',sealLabel(p?.seal));$('sealName').style.color=p?.seal?palette[p.seal.color].glow:'';
  const sealKey=p?.seal?[p.seal.family,p.seal.color,p.seal.type].join('-'):'';
  if(force||hud.lastForm!==form){drawCanvas('portrait',heroSprites[form].normal);hud.lastForm=form}hud.lastColor=col;
@@ -345,8 +346,7 @@ function draw(t){
  if(p.absorb){let col='#c89cf9';for(let i=0;i<4;i++){let r=17+i*8+Math.sin(t*.01+i)*3;for(let a=.8;a<Math.PI*2-.8;a+=.24){const x=p.x+Math.cos(a)*r,y=p.y+2+Math.sin(a)*r*.65;rect(ctx,x,y,2,2,col)}}for(let i=0;i<18;i++){let a=(i/18)*Math.PI*2+t*.004,r=22+((t*.022+i*17)%85);rect(ctx,p.x+Math.cos(a)*r,p.y+Math.sin(a)*r,2,2,'#975fc1')}}
  // projectiles
  for(const b of g.bullets){const size=(b.r>3?1.42:1)*1.5;
-  if(b.art){ // Weapon silhouette plus the existing sealed element's colour; hitbox is unchanged.
-   if(b.color!=='violet'){const c=palette[b.color];rect(ctx,b.x-2,b.y+4*size,4,3,c.glow);rect(ctx,b.x-1,b.y+7*size,2,3,c.light)}
+  if(b.art){ // Only neutral rider shots use weapon art; elemental shots keep their original sprites.
    ctx.save();ctx.translate(Math.round(b.x),Math.round(b.y));ctx.rotate(b.age*(b.art==='rider'?11:7));spriteFit(ctx,riderShots[b.art],0,0,10*size,10*size);ctx.restore()
   }else{const img=shots[b.color][Math.floor(b.age*15)%3];spriteFit(ctx,img,b.x,b.y,10*size,(b.color==='violet'?10:14)*size)}
  }
