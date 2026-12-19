@@ -18,7 +18,7 @@ function audioReady(){
 }
 function play(n,vol=1,rate=1){
  if(muted)return;
- if(audio&&buffers[n]&&master&&audio.state==='running'){let s=audio.createBufferSource(),g=audio.createGain();s.buffer=buffers[n];s.playbackRate.value=rate;g.gain.value=Math.min(vol,1.1);s.connect(g);g.connect(master);s.start();return;}
+ if(audio&&buffers[n]&&master&&audio.state==='running'){let s=audio.createBufferSource(),g=audio.createGain();s.buffer=buffers[n];s.playbackRate.value=rate;g.gain.value=Math.min(vol,1.1);s.connect(g);g.connect(master);s.onended=()=>{s.disconnect();g.disconnect()};s.start();return;}
  // works for local files and while buffers are loading
  if(!['kick','snare','hat','ride'].includes(n))try{let a=new Audio(audioURL(n));a.volume=Math.min(1,vol*.6);a.playbackRate=rate;a.play().catch(()=>{});}catch(e){}
 }
@@ -70,7 +70,7 @@ function syncBacking(){
   const source=audio.createBufferSource(),gain=audio.createGain(),rate=tempo(state.stage)/80;
   source.buffer=buffers['rhythm-loop'];source.loop=true;source.playbackRate.value=rate;
   gain.gain.setValueAtTime(0,now);gain.gain.linearRampToValueAtTime(.76,now+.008);
-  source.connect(gain);gain.connect(master);
+  source.connect(gain);gain.connect(master);source.onended=()=>{source.disconnect();gain.disconnect()};
   source.start(now,(elapsed*rate+(4-LEAD_BEATS)*.75)%source.buffer.duration);
   backing={source,gain,stage:state.stage,clockStart:now-elapsed};
  }catch(e){}
@@ -89,9 +89,15 @@ function resetStage(n){
  state.stageStart=state.time;state.beatStep=0;state.nextSpawn=0;state.items=[];state.chart=stageChart(n);
  while(state.nextSpawn<state.chart.length&&state.chart[state.nextSpawn].spawnAt<=state.time+1e-6)spawn();
  state.playerY=laneY(state.lane);state.jumpStart=-100;state.jumpEnd=-100;state.nextPunch=state.time+beat;state.pendingPunch=null;
- dirtyHud=true; $('beatlabel').textContent='♪ '+tempo(n)+' BPM · 準備';
+ dirtyHud=true;beatText='';lastPip=-1;beatFill.style.transform='scaleX(0)';beatLabel.textContent='♪ '+tempo(n)+' BPM · 準備';
 }
-const ptr=new Map(), keys=new Set(), held=new Map();let serial=0;let w=480,h=250,last=performance.now(),dirtyHud=true,record={score:0,name:''},saved=false;
+const ptr=new Map(), keys=new Set(), held=new Map();
+const controlButtons=Array.from(document.querySelectorAll('[data-control]'));
+const beatPips=Array.from(document.querySelectorAll('.beat-pip')),beatFill=$('beatfill'),beatLabel=$('beatlabel');
+const nativeTouch='ontouchstart' in window||(navigator.maxTouchPoints>0&&typeof window.TouchEvent==='function');
+const streetCache=document.createElement('canvas'),streetCtx=streetCache.getContext('2d',{alpha:false});
+let streetKey='',needsDraw=true,beatText='',lastPip=-1;
+let serial=0;let w=480,h=250,last=performance.now(),dirtyHud=true,record={score:0,name:''},saved=false;
 let roundId=0,roundPlayer=null,rankModule=null,rankStop=null,rankBusy=false,rankReady=false;
 try{muted=localStorage.getItem('boom-pie-muted')==='1';}catch(e){}
 function saveMute(){try{localStorage.setItem('boom-pie-muted',muted?'1':'0')}catch(e){}}
@@ -106,8 +112,14 @@ function updateSound(){$('sound').textContent=muted?'♪ 靜音':'♫ 音效';$(
 updateSound();refreshRank();
 function resize(){
  const r=canvas.getBoundingClientRect();if(!r.width||!r.height)return;
- w=r.width>r.height*1.45?480:Math.max(245,Math.round(320+Math.min(0,r.width-r.height)*.22));
- h=Math.max(150,Math.round(w*r.height/r.width));canvas.width=w;canvas.height=h;ctx.imageSmoothingEnabled=false;state.playerY=laneY(state.lane);
+ // Stable logical width at small viewports. The whole time chart remains visible,
+ // while the CSS playfield prevents excessively tall portrait stretching.
+ const compact=window.matchMedia('(max-width:750px), (pointer:coarse) and (max-height:600px)').matches;
+ const nextW=r.width>r.height*1.45?480:compact?Math.max(280,Math.round(360+Math.min(0,r.width-r.height)*.22)):Math.max(245,Math.round(320+Math.min(0,r.width-r.height)*.22));
+ const nextH=Math.max(150,Math.round(nextW*r.height/r.width));
+ if(canvas.width===nextW&&canvas.height===nextH)return;
+ w=nextW;h=nextH;canvas.width=w;canvas.height=h;ctx.imageSmoothingEnabled=false;state.playerY=laneY(state.lane);
+ streetKey='';needsDraw=true;
 }
 new ResizeObserver(resize).observe(canvas);resize();
 function roadHeight(){return Math.min(h-53,state.lanes*Math.max(70,Math.min(108,h*.34)))}
@@ -123,7 +135,7 @@ function noteInHitWindow(o){
  return !o.done&&!o.pastPlayer&&o.lane===state.lane&&(o.kind==='thug'||o.kind==='pearl')&&o.at-state.time<=BITE_EARLY+1e-6&&state.time-o.at<=BITE_LATE+1e-6;
 }
 function rearX(){return 7;}
-function setMode(m){state.mode=m;for(let [id,show] of [['menu',m==='menu'],['paused',m==='paused'],['over',m==='over']])$(id).classList.toggle('hidden',!show);$('pause').disabled=m!=='running'&&m!=='paused';$('pause').textContent=m==='paused'?'▶ 繼續':'Ⅱ 暫停';if(m!=='running'){clearInputs();stopBacking();}}
+function setMode(m){state.mode=m;needsDraw=true;document.body.classList.toggle('playing',m==='running');for(let [id,show] of [['menu',m==='menu'],['paused',m==='paused'],['over',m==='over']])$(id).classList.toggle('hidden',!show);$('pause').disabled=m!=='running'&&m!=='paused';$('pause').textContent=m==='paused'?'▶ 繼續':'Ⅱ 暫停';if(m!=='running'){clearInputs();stopBacking();}}
 function start(){audioReady();Object.assign(state,{time:0,score:0,combo:0,maxcombo:0,hp:MAX_HP,pearls:0,stage:1,lanes:1,lane:0,fx:[],anim:'idle',animTill:0,hurtTill:0,nextMove:0,shake:0});resetStage(1);saved=false;$('save').title='';$('save').textContent='儲存雲端紀錄';lockRoundPlayer();setMode('running');dirtyHud=true;play('start',.55);canvas.focus({preventScroll:true});last=performance.now();}
 function pause(){if(state.mode==='running')setMode('paused');else if(state.mode==='paused'){audioReady();setMode('running');last=performance.now();canvas.focus({preventScroll:true});}}
 function home(){roundId++;setMode('menu');Object.assign(state,{score:0,combo:0,hp:MAX_HP,pearls:0,stage:1,lanes:1,lane:0,time:0,items:[],fx:[],anim:'idle',animTill:0,jumpStart:-100,jumpEnd:-100});resetStage(1);dirtyHud=true;}
@@ -214,11 +226,27 @@ function action(kind,explicit=true){
 const keyMap={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'bite',ArrowRight:'punch',' ':'jump',w:'up',s:'down',a:'bite',d:'punch',W:'up',S:'down',A:'bite',D:'punch'};
 function press(kind,token){if(state.mode!=='running')return;held.set(token,{kind,serial:++serial});if(kind==='up'||kind==='down'){laneMove(kind==='up'?-1:1);state.nextMove=state.time+.30;}else if(kind==='jump'){jump();}else{action(kind,true);if(kind==='punch')state.nextPunch=state.time+beat;}buttons();}
 function release(token){held.delete(token);buttons()}
-function buttons(){document.querySelectorAll('[data-control]').forEach(b=>b.classList.toggle('active',[...held.values()].some(v=>v.kind===b.dataset.control)))}
+function buttons(){for(const b of controlButtons){let active=false;for(const v of held.values())if(v.kind===b.dataset.control){active=true;break}b.classList.toggle('active',active)}}
 function clearInputs(){held.clear();keys.clear();ptr.clear();buttons()}
 window.addEventListener('keydown',e=>{if(e.target instanceof HTMLInputElement)return;if(e.key==='Escape'){e.preventDefault();pause();return;}let k=keyMap[e.key];if(!k)return;e.preventDefault();if(!keys.has(e.code)){keys.add(e.code);press(k,'key:'+e.code)}});
 window.addEventListener('keyup',e=>{if(keyMap[e.key]){e.preventDefault();keys.delete(e.code);release('key:'+e.code)}});
-document.querySelectorAll('[data-control]').forEach(b=>{b.addEventListener('pointerdown',e=>{e.preventDefault();if(state.mode!=='running')return;let t='ptr:'+e.pointerId;ptr.set(e.pointerId,t);try{b.setPointerCapture(e.pointerId)}catch(_){}press(b.dataset.control,t)});const stop=e=>{let t=ptr.get(e.pointerId);if(t){release(t);ptr.delete(e.pointerId)}};['pointerup','pointercancel','lostpointercapture'].forEach(ev=>b.addEventListener(ev,stop));b.addEventListener('contextmenu',e=>e.preventDefault())});
+// Use native touch identifiers on touch devices, keeping left and right thumbs independent.
+// Pointer events stay available for desktop, pen and older touch browsers.
+for(const b of controlButtons){
+ b.addEventListener('pointerdown',e=>{if(nativeTouch&&e.pointerType==='touch')return;e.preventDefault();if(state.mode!=='running'||e.button!==0)return;const t='ptr:'+e.pointerId;if(ptr.has(t))return;ptr.set(t,b);try{b.setPointerCapture(e.pointerId)}catch(_){}press(b.dataset.control,t)});
+ const stop=e=>{if(nativeTouch&&e.pointerType==='touch')return;const t='ptr:'+e.pointerId;if(ptr.delete(t))release(t)};
+ for(const ev of ['pointerup','pointercancel','lostpointercapture'])b.addEventListener(ev,stop);
+ b.addEventListener('contextmenu',e=>e.preventDefault());
+}
+if(nativeTouch){
+ document.addEventListener('touchstart',e=>{if(state.mode!=='running')return;let handled=false;for(const t of e.changedTouches){const b=t.target.closest?.('[data-control]');if(!b)continue;handled=true;const id='touch:'+t.identifier;if(ptr.has(id))continue;ptr.set(id,b);press(b.dataset.control,id)}if(handled&&e.cancelable)e.preventDefault()},{passive:false,capture:true});
+ document.addEventListener('touchmove',e=>{if([...e.changedTouches].some(t=>ptr.has('touch:'+t.identifier))&&e.cancelable)e.preventDefault()},{passive:false,capture:true});
+ for(const ev of ['touchend','touchcancel'])document.addEventListener(ev,e=>{let handled=false;for(const t of e.changedTouches){const id='touch:'+t.identifier;if(ptr.delete(id)){release(id);handled=true}}if(handled&&e.cancelable)e.preventDefault()},{passive:false,capture:true});
+}
+window.addEventListener('pointerup',e=>{const t='ptr:'+e.pointerId;if(ptr.delete(t))release(t)});
+window.addEventListener('pointercancel',e=>{const t='ptr:'+e.pointerId;if(ptr.delete(t))release(t)});
+window.addEventListener('orientationchange',()=>{if(state.mode==='running')pause();else clearInputs()});
+for(const ev of ['selectstart','contextmenu','dragstart'])document.addEventListener(ev,e=>{if(state.mode==='running'&&e.cancelable)e.preventDefault()},{capture:true});
 window.addEventListener('blur',()=>{if(state.mode==='running')pause();else clearInputs()});document.addEventListener('visibilitychange',()=>{if(document.hidden&&state.mode==='running')pause()});
 $('start').addEventListener('click',start);$('retry').addEventListener('click',start);$('pause').addEventListener('click',pause);$('resume').addEventListener('click',pause);$('quit').addEventListener('click',home);$('home').addEventListener('click',home);
 $('sound').addEventListener('click',()=>{muted=!muted;saveMute();updateSound();if(master)master.gain.value=muted?0:.73;if(!muted){audioReady();play('pearl',.75);}});
@@ -271,36 +299,40 @@ function update(dt){
  state.fx=state.fx.filter(f=>state.time-f.t<f.d);
  state.playerY+=(laneY(state.lane)-state.playerY)*Math.min(1,dt*30);
  state.shake=Math.max(0,state.shake-dt*20);
- let beatIndex=Math.floor(stageElapsed/beat),phase=(stageElapsed%beat)/beat,barBeat=((beatIndex-LEAD_BEATS)%4+4)%4;
- $('beatfill').style.width=(100*(barBeat+phase)/4)+'%';
- let bar=Math.min(STAGE_BARS-1,Math.max(0,Math.floor((beatIndex-LEAD_BEATS)/4)));
- let label=beatIndex<LEAD_BEATS?'準備 '+(LEAD_BEATS-beatIndex):'第 '+(bar+1)+' 段 · '+(barBeat+1)+'/4';
- $('beatlabel').textContent='♪ '+tempo(state.stage)+' BPM · '+label;
- const pips=document.querySelectorAll('.beat-pip');pips.forEach((x,i)=>x.classList.toggle('current',i===barBeat));
+ }
+function renderBeat(){
+ const stageElapsed=Math.max(0,state.time-state.stageStart),beatIndex=Math.floor(stageElapsed/beat),phase=(stageElapsed%beat)/beat,barBeat=((beatIndex-LEAD_BEATS)%4+4)%4;
+ beatFill.style.transform='scaleX('+((barBeat+phase)/4)+')';
+ const bar=Math.min(STAGE_BARS-1,Math.max(0,Math.floor((beatIndex-LEAD_BEATS)/4)));
+ const label='♪ '+tempo(state.stage)+' BPM · '+(beatIndex<LEAD_BEATS?'準備 '+(LEAD_BEATS-beatIndex):'第 '+(bar+1)+' 段 · '+(barBeat+1)+'/4');
+ if(beatText!==label){beatLabel.textContent=label;beatText=label}
+ if(lastPip!==barBeat){beatPips.forEach((x,i)=>x.classList.toggle('current',i===barBeat));lastPip=barBeat}
 }
 function rect(x,y,a,b,c){ctx.fillStyle=c;ctx.fillRect(Math.round(x),Math.round(y),Math.round(a),Math.round(b))}
 function text(t,x,y,color,font='bold 8px monospace',align='left'){ctx.font=font;ctx.textAlign=align;ctx.textBaseline='middle';ctx.fillStyle=color;ctx.fillText(t,Math.round(x),Math.round(y))}
-function drawBackground(){
+function drawStreetBase(g){
+ const rect=(x,y,a,b,c)=>{g.fillStyle=c;g.fillRect(Math.round(x),Math.round(y),Math.round(a),Math.round(b))};
+ const text=(t,x,y,color,font='bold 8px monospace',align='left')=>{g.font=font;g.textAlign=align;g.textBaseline='middle';g.fillStyle=color;g.fillText(t,Math.round(x),Math.round(y))};
  rect(0,0,w,h,'#122a33');let T=roadTop(),B=bottom(),road=B-T;
  // The approved underwater western street. Decorative scenery never changes lane geometry.
  const facade=images['street-facades'],roadImg=images['street-road'];
  if(facade){
   const sw=Math.min(facade.width,facade.height*w/Math.max(T,1)*1.32);
-  ctx.drawImage(facade,(facade.width-sw)/2,0,sw,facade.height,0,0,w,T);
+  g.drawImage(facade,(facade.width-sw)/2,0,sw,facade.height,0,0,w,T);
   rect(0,0,w,T,'#11283218');
  }
  rect(0,T-2,w,2,'#d5a274');
  for(let l=0;l<state.lanes;l++){
   let y=T+l*road/state.lanes,ln=road/state.lanes;
   rect(0,y,w,ln,'#9c6143');
-  if(roadImg)ctx.drawImage(roadImg,0,Math.round(y),w,Math.ceil(ln));
+  if(roadImg)g.drawImage(roadImg,0,Math.round(y),w,Math.ceil(ln));
   rect(0,y,w,ln,l===state.lane?'#40282654':'#172c3b77');
   rect(0,y,w,1,'#e3bc8e');rect(0,y+ln-2,w,1,'#372b2a');
   rect(0,y+2,hitX(),ln-4,l===state.lane?'#35484b63':'#142d3b70');
   if(l===state.lane){rect(0,y+2,3,ln-4,'#dac686');rect(6,y+ln/2-1,8,3,'#d2bb7d')}
  }
  rect(0,B,w,h-B,'#724b3a');
- if(roadImg&&h>B)ctx.drawImage(roadImg,0,B,w,h-B);
+ if(roadImg&&h>B)g.drawImage(roadImg,0,B,w,h-B);
  rect(0,B,w,h-B,'#1b283a75');rect(0,B,w,2,'#a37c51');
  // Rear bumper: furniture that passes the character can still collide here.
  rect(0,T,6,B-T,'#80533c');for(let yy=T+2;yy<B-2;yy+=9){rect(0,yy,6,4,'#be945d');}
@@ -311,6 +343,11 @@ function drawBackground(){
    rect(X,Y,doorW,doorH,'#142327');rect(X,Y,doorW,2,'#d7ab65');rect(X,Y,2,doorH,'#a87b4f');rect(X+doorW-2,Y,2,doorH,'#a87b4f');rect(X+4,Y+6,Math.max(4,doorW-8),doorH-10,'#365b5d');text(mark,X+doorW/2,Y-5,'#e9c486','bold 7px monospace','center');
   }
  }
+}
+function drawBackground(){
+ const T=roadTop(),B=bottom(),road=B-T,key=[w,h,state.lanes,state.lane].join(':');
+ if(streetKey!==key){if(streetCache.width!==w||streetCache.height!==h){streetCache.width=w;streetCache.height=h}streetCtx.imageSmoothingEnabled=false;drawStreetBase(streetCtx);streetKey=key}
+ ctx.drawImage(streetCache,0,0);
  // Match the visible target band to the ACTUAL bite/punch window, independently of device width or tempo.
  const speed=itemSpeed(),left=Math.max(rearX(),hitX()-speed*BITE_LATE),right=hitX()+speed*BITE_EARLY;
  const laneH=road/state.lanes,top=T+state.lane*laneH+2,zoneH=laneH-4;
@@ -333,7 +370,11 @@ function drawBackground(){
   text('READY '+n+'  ·  '+state.lanes+' LANE'+(state.lanes>1?'S':''),w/2,T+12,'#f6d38a','bold 11px monospace','center');
  }
 }
-function sprite(name,x,y,s,flip=false){const im=images[name];if(!im)return;ctx.save();ctx.translate(Math.round(x),Math.round(y));if(flip)ctx.scale(-1,1);ctx.drawImage(im,Math.round(-s/2),Math.round(-s/2),Math.round(s),Math.round(s));ctx.restore();}
+function sprite(name,x,y,s,flip=false){const im=images[name];if(!im)return;
+ const X=Math.round(x)-Math.round(s/2),Y=Math.round(y)-Math.round(s/2),S=Math.round(s);
+ if(!flip){ctx.drawImage(im,X,Y,S,S);return}
+ ctx.save();ctx.translate(X+S,Y);ctx.scale(-1,1);ctx.drawImage(im,0,0,S,S);ctx.restore();
+}
 function draw(){
  ctx.save();if(state.shake>0)ctx.translate(Math.round((Math.random()-.5)*state.shake),0);drawBackground();
  let S=size(),x=playerX(); // stand fully behind the timing line, not on top of it
@@ -357,5 +398,5 @@ function draw(){
   const labelX=Math.max(30,Math.min(w-35,f.x));ctx.globalAlpha=1-p*.6;ctx.strokeStyle='#14212a';ctx.lineWidth=3;ctx.font='bold 10px monospace';ctx.textAlign='center';ctx.textBaseline='middle';ctx.strokeText(f.text,Math.round(labelX),Math.round(f.y-12-p*26));text(f.text,labelX,f.y-12-p*26,f.color,'bold 10px monospace','center');ctx.globalAlpha=1;}
  ctx.restore();
 }
-function loop(now){let dt=Math.min(.25,(now-last)/1000);last=now;while(dt>0&&state.mode==='running'){const sub=Math.min(dt,.025);update(sub);dt-=sub;}syncBacking();if(dirtyHud)hud();draw();requestAnimationFrame(loop)}
-Promise.all(imgNames.map(n=>new Promise((resolve,reject)=>{let i=new Image();i.onload=()=>{images[n]=i;resolve()};i.onerror=reject;i.src='assets/images/'+n+'.png?v=030'}))).then(()=>{$('start').disabled=false;$('start').textContent='開始挑戰';requestAnimationFrame(loop)}).catch(()=>{$('start').textContent='素材載入失敗，請重新整理';});
+function loop(now){let dt=Math.max(0,Math.min(.25,(now-last)/1000));last=now;while(dt>0&&state.mode==='running'){const sub=Math.min(dt,.025);update(sub);dt-=sub;}syncBacking();if(dirtyHud)hud();if(state.mode==='running'){renderBeat();draw();needsDraw=false}else if(needsDraw){draw();needsDraw=false}requestAnimationFrame(loop)}
+Promise.all(imgNames.map(n=>new Promise((resolve,reject)=>{let i=new Image();i.onload=()=>{images[n]=i;resolve()};i.onerror=reject;i.src='assets/images/'+n+'.png?v=030'}))).then(()=>{$('start').disabled=false;$('start').textContent='開始挑戰';streetKey='';needsDraw=true;requestAnimationFrame(loop)}).catch(()=>{$('start').textContent='素材載入失敗，請重新整理';});
