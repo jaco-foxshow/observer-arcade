@@ -28,10 +28,11 @@ async function identify(c){
  const u=c.auth.currentUser;
  if(!u||u.isAnonymous)return {kind:'guest',name:GUEST};
  const fixed=fixedNames[String(u.email||'').toLowerCase()];
- if(fixed)return {kind:'member',uid:u.uid,name:fixed};
- const snapshot=await c.dbApi.get(c.dbApi.ref(c.db,'guildV09/profiles/'+u.uid));
- const name=snapshot.val()?.name;
- return typeof name==='string'&&name.trim()?{kind:'member',uid:u.uid,name}:{kind:'guest',name:GUEST};
+ const profileName=fixed||(await c.dbApi.get(c.dbApi.ref(c.db,'guildV09/profiles/'+u.uid))).val()?.name;
+ if(typeof profileName!=='string'||!profileName.trim())return {kind:'guest',name:GUEST};
+ const alias=(await c.dbApi.get(c.dbApi.ref(c.db,'guildV11/aliases/'+u.uid))).val();
+ const name=typeof alias==='string'&&alias.trim()?alias:profileName;
+ return {kind:'member',uid:u.uid,name};
 }
 export async function getPlayer(){return identify(await connect())}
 async function visitor(c){
@@ -57,7 +58,7 @@ export async function submitScore(player,score,code=''){
  let uid,db,name;
  if(player.kind==='member'){
   const actual=await identify(c);
-  if(actual.kind!=='member'||actual.uid!==player.uid||actual.name!==player.name)throw Error('登入角色已變更，請重新挑戰');
+  if(actual.kind!=='member'||actual.uid!==player.uid)throw Error('登入角色已變更，請重新挑戰');
   ({uid,name}=actual);db=c.db;
  }else if(player.kind==='guest'){
   name=guestName(code);const a=await visitor(c);uid=a.uid;db=a.db;
