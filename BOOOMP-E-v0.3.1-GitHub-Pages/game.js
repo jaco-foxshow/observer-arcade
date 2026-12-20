@@ -37,7 +37,8 @@ const STAGE_BARS=PHRASES.length, LEAD_BEATS=2, TRAVEL_BEATS=4;
 const MAX_HP=3, BITE_EARLY=.34*2/3, BITE_LATE=.30*2/3, PUNCH_EARLY=BITE_EARLY, PUNCH_LATE=BITE_LATE, PUNCH_BUFFER=.12, JUMP_GRACE=.13, PEARLS_PER_HP=5;
 let beat=60/tempo(1),travel=beat*TRAVEL_BEATS;
 const state={mode:'menu',time:0,stageStart:0,score:0,combo:0,maxcombo:0,hp:MAX_HP,pearls:0,stage:1,lanes:1,lane:0,beatStep:0,nextSpawn:0,chart:[],items:[],fx:[],playerY:0,anim:'idle',animTill:0,hurtTill:0,nextMove:0,shake:0,jumpStart:-100,jumpEnd:-100,nextPunch:0,pendingPunch:null};
-function tempo(stage){return Math.min(124,90+Math.max(0,stage-3)*8)}
+// Preserve opening stages, then increase by 8 BPM after every completed street with no speed cap.
+function tempo(stage){return stage<=8?Math.min(124,90+Math.max(0,stage-3)*8):124+(stage-8)*8}
 function stageChart(stage){
  const lanes=Math.min(3,stage),chart=[];let previousEnemy='',previousFurniture='';
  // Lane changes happen on bar boundaries, using repeating, predictable phrases.
