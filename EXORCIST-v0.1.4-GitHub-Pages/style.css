@@ -141,3 +141,8 @@ body.in-game .joystick,body.in-game .actionpad,body.in-game .actionpad button{
 
 /* Optional anonymous arcade nickname. */
 .guest-name-field[hidden]{display:none!important}.guest-name-field{margin:7px 0;text-align:left;font-size:12px;color:inherit}.guest-name-field label{display:block;margin-bottom:4px}.guest-name-entry{display:flex;align-items:center;gap:3px;justify-content:center}.guest-name-entry input{box-sizing:border-box;width:6em;min-width:0;padding:5px 4px;border:1px solid #9c8b65;border-radius:4px;background:#14151c;color:#fff4d2;font-size:16px;text-align:center;user-select:text;-webkit-user-select:text;touch-action:manipulation;letter-spacing:1px}.guest-name-entry input:focus{outline:2px solid #e7bc65;outline-offset:1px}
+
+/* Top ten: keep both desktop and mobile leaderboard lists scrollable. */
+#leaders{max-height:clamp(100px,29vh,300px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;touch-action:pan-y}
+#mobileLeaders{max-height:min(46vh,320px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;touch-action:pan-y}
+#leaders li b,#mobileLeaders li b{flex-shrink:0}
