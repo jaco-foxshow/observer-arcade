@@ -144,7 +144,7 @@ if(nativeTouch){
  },{passive:false,capture:true});
 }
 // Legacy browser scores remain untouched and cannot be attributed to a new locked identity.
-const rankingModule=import('./cloud-ranking.js?v=guest-width1220');
+const rankingModule=import('./cloud-ranking.js?v=alias0141');
 let rankState='連接雲端排行榜…',roundPlayer=null;
 function rankStatus(message){rankState=message;for(const id of ['rankStatus','mobileRankStatus'])$(id).textContent=message}
 // Load and play original sound-effect clips, allowing simultaneous sounds.

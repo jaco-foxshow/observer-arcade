@@ -101,7 +101,7 @@ let serial=0;let w=480,h=250,last=performance.now(),dirtyHud=true,record={score:
 let roundId=0,roundPlayer=null,rankModule=null,rankStop=null,rankBusy=false,rankReady=false;
 try{muted=localStorage.getItem('boom-pie-muted')==='1';}catch(e){}
 function saveMute(){try{localStorage.setItem('boom-pie-muted',muted?'1':'0')}catch(e){}}
-function ranking(){if(!rankModule)rankModule=import('./cloud-ranking.js?v=guest-width1220').catch(e=>{rankModule=null;throw e});return rankModule}
+function ranking(){if(!rankModule)rankModule=import('./cloud-ranking.js?v=alias0141').catch(e=>{rankModule=null;throw e});return rankModule}
 function updateRecord(){ $('best').textContent=rankReady?String(record.score||0).padStart(6,'0'):'—';$('recordname').textContent=rankReady?(record.name?'雲端王者：'+record.name:'尚無紀錄'):'排行榜未連線';}
 function rankFailed(){$('cloudRankSummary').textContent='🏆 雲端排行榜（前10名）';rankStop?.();rankStop=null;rankReady=false;updateRecord();const list=$('cloudRows');list.replaceChildren();const item=document.createElement('li');item.textContent='排行榜未連線，請稍後重試';list.append(item)}
 function showRank(rows){rows=rows.slice(0,10);$('cloudRankSummary').textContent='🏆 雲端排行榜（'+rows.length+'/10）';rankReady=true;record=rows[0]||{score:0,name:''};updateRecord();const list=$('cloudRows');list.replaceChildren();if(!rows.length){const item=document.createElement('li');item.textContent='尚無紀錄';list.append(item);return}for(const row of rows){const item=document.createElement('li'),score=document.createElement('span');item.textContent=row.name;score.textContent=row.score.toLocaleString('zh-TW');item.append(score);list.append(item)}}
