@@ -46,7 +46,12 @@ async function visitor(c){
  })().catch(e=>{visitorBoot=null;throw e});
  return visitorBoot;
 }
-export async function submitScore(player,score){
+export function guestName(code=''){
+ if(code==='')return GUEST;
+ if(typeof code!=='string'||!(/^[A-Za-z0-9]{4}$/).test(code))throw Error('旅客暱稱需為 4 個半形英數字');
+ return GUEST+'('+code+')';
+}
+export async function submitScore(player,score,code=''){
  if(!player||!Number.isSafeInteger(score)||score<0||score>MAX_SCORE)throw Error('紀錄無效');
  const c=await connect();
  let uid,db,name;
@@ -55,7 +60,7 @@ export async function submitScore(player,score){
   if(actual.kind!=='member'||actual.uid!==player.uid||actual.name!==player.name)throw Error('登入角色已變更，請重新挑戰');
   ({uid,name}=actual);db=c.db;
  }else if(player.kind==='guest'){
-  const a=await visitor(c);uid=a.uid;db=a.db;name=GUEST;
+  name=guestName(code);const a=await visitor(c);uid=a.uid;db=a.db;
  }else throw Error('無法確認遊玩角色');
  const ref=c.dbApi.ref(db,PATH+'/'+uid);
  const result=await c.dbApi.runTransaction(ref,old=>old&&Number(old.score)>=score?undefined:{name,score,at:c.dbApi.serverTimestamp()},{applyLocally:false});

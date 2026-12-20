@@ -113,3 +113,6 @@ button{color:inherit;font:inherit;cursor:pointer;background:none;border:0;touch-
  .beatbar{height:16px}.beatbar span{font-size:10px;top:1px}.beat-pips{top:2px}
  .menu-card{padding:5px 9px 8px}.menu-hero{width:40px;height:40px}.menu-card h2{font-size:22px}.arcade-tag{font-size:9px}.menu-card p{font-size:11px;margin:3px 0}.sound-test{gap:3px;margin:3px 0}.sound-test img{width:18px;height:18px}.sound-test button{font-size:10px;min-height:26px}.primary,.outline{padding:5px;font-size:14px}.menu-note{font-size:9px;margin:4px 0}
 }
+
+/* Optional anonymous arcade nickname. */
+.guest-name-field[hidden]{display:none!important}.guest-name-field{margin:7px 0;text-align:left;font-size:12px;color:inherit}.guest-name-field label{display:block;margin-bottom:4px}.guest-name-entry{display:flex;align-items:center;gap:3px;justify-content:center}.guest-name-entry input{box-sizing:border-box;width:6em;min-width:0;padding:5px 4px;border:1px solid #9c8b65;border-radius:4px;background:#14151c;color:#fff4d2;font-size:16px;text-align:center;user-select:text;-webkit-user-select:text;touch-action:manipulation;letter-spacing:1px}.guest-name-entry input:focus{outline:2px solid #e7bc65;outline-offset:1px}

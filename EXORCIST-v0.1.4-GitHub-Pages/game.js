@@ -144,7 +144,7 @@ if(nativeTouch){
  },{passive:false,capture:true});
 }
 // Legacy browser scores remain untouched and cannot be attributed to a new locked identity.
-const rankingModule=import('./cloud-ranking.js?v=auth0138');
+const rankingModule=import('./cloud-ranking.js?v=guest1219');
 let rankState='連接雲端排行榜…',roundPlayer=null;
 function rankStatus(message){rankState=message;for(const id of ['rankStatus','mobileRankStatus'])$(id).textContent=message}
 // Load and play original sound-effect clips, allowing simultaneous sounds.
@@ -205,7 +205,12 @@ function setOverlay(name){document.body.classList.toggle('in-game',state==='play
 function msg(s,t=2.1){game.message=s;game.msgT=t}
 function home(){state='start';game=null;clearInputs();setOverlay('startMenu');$('pause').textContent='暫停';hud(true)}
 function pause(){if(state==='playing'){state='paused';clearInputs();setOverlay('pauseMenu');$('pause').textContent='繼續'}else if(state==='paused'){state='playing';clearInputs();setOverlay(null);$('pause').textContent='暫停';last=performance.now();document.activeElement?.blur()}}
-function end(reason){state='ended';clearInputs();$('resultTitle').textContent=reason;$('finalScore').textContent=String(game.score);$('resultStats').textContent='波次 '+game.wave+'　擊倒 '+game.kills+'　封印 '+game.captured+'　'+fmt(game.time);$('saveForm').classList.remove('hidden');$('savedNotice').classList.add('hidden');$('nickname').textContent='確認角色中…';$('saveScoreButton').disabled=false;const finished=game;roundPlayer.then(({player,error})=>{if(game===finished&&state==='ended')$('nickname').textContent=player?.name||'無法確認角色，請重新挑戰'});setOverlay('endMenu');tone(200,.45,'sawtooth',.04,55);hud(true)}
+
+function guestCodeValue(){const code=$('guestCode').value;return /^[A-Za-z0-9]{4}$/.test(code)?code:''}
+function showGuestName(player){const field=$('guestNameField'),input=$('guestCode');field.hidden=player?.kind!=='guest';input.disabled=field.hidden;input.value='';input.setCustomValidity('');if(!field.hidden){try{const code=localStorage.getItem('observer-arcade-guest-code')||'';if(/^[A-Za-z0-9]{4}$/.test(code))input.value=code}catch(e){}}}
+function rememberGuestName(player,code){if(player.kind!=='guest')return;try{if(code)localStorage.setItem('observer-arcade-guest-code',code);else localStorage.removeItem('observer-arcade-guest-code')}catch(e){}}
+$('guestCode').addEventListener('input',()=>{$('guestCode').setCustomValidity('')});
+function end(reason){state='ended';clearInputs();$('resultTitle').textContent=reason;$('finalScore').textContent=String(game.score);$('resultStats').textContent='波次 '+game.wave+'　擊倒 '+game.kills+'　封印 '+game.captured+'　'+fmt(game.time);$('saveForm').classList.remove('hidden');$('savedNotice').classList.add('hidden');$('nickname').textContent='確認角色中…';$('saveScoreButton').disabled=true;showGuestName(null);const finished=game;roundPlayer.then(({player,error})=>{if(game===finished&&state==='ended'){$('nickname').textContent=player?.name||'無法確認角色，請重新挑戰';showGuestName(player);$('saveScoreButton').disabled=!player}});setOverlay('endMenu');tone(200,.45,'sawtooth',.04,55);hud(true)}
 function isBoss(){return game.wave%3===0}
 function addScore(n,x,y){game.score+=n;if(Number.isFinite(x))game.floating.push({x,y,t:.95,text:'+'+n,color:'#f7d588'})}
 function burst(x,y,color,count=12,power=65){if(touchDevice)count=Math.min(Math.ceil(count*.65),Math.max(0,120-game.particles.length));for(let i=0;i<count;i++){let a=rand(0,Math.PI*2),v=rand(15,power);game.particles.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,t:rand(.24,.65),life:.65,color,size:Math.random()>.6?3:2})}}
@@ -431,17 +436,17 @@ $('ranksBack').onclick=()=>setOverlay(ranksReturn);
 $('start').onclick=newGame;$('retry').onclick=newGame;$('how').onclick=()=>setOverlay('helpMenu');$('back').onclick=()=>setOverlay('startMenu');$('pause').onclick=pause;$('resume').onclick=pause;$('quit').onclick=home;$('endHome').onclick=home;$('sound').onclick=()=>{muted=!muted;$('sound').textContent=muted?'音效 OFF':'音效 ON';if(!muted){activateAudio();tone(400,.09,'triangle',.03,600)}};
 $('saveForm').onsubmit=async e=>{
  e.preventDefault();if(state!=='ended'||$('saveScoreButton').disabled)return;
- const finished=game,identity=roundPlayer,button=$('saveScoreButton');
- button.disabled=true;$('savedNotice').textContent='正在同步雲端…';$('savedNotice').classList.remove('hidden');
+ const finished=game,identity=roundPlayer,button=$('saveScoreButton'),code=guestCodeValue();
+ button.disabled=true;$('guestCode').disabled=true;$('savedNotice').textContent='正在同步雲端…';$('savedNotice').classList.remove('hidden');
  try{
   const {player,error}=await identity;if(error||!player)throw Error('無法確認遊玩角色，請重新挑戰');
-  const ranking=await rankingModule,result=await ranking.submitScore(player,finished.score);
+  const ranking=await rankingModule,result=await ranking.submitScore(player,finished.score,code);
   if(game!==finished||state!=='ended')return;
-  $('saveForm').classList.add('hidden');$('savedNotice').textContent=result.improved?'雲端紀錄已登錄':'已保留個人最高紀錄';
+  rememberGuestName(player,code);$('saveForm').classList.add('hidden');$('savedNotice').textContent=result.improved?'雲端紀錄已登錄':'已保留個人最高紀錄';
  }catch(err){
   if(game!==finished||state!=='ended')return;
-  $('savedNotice').textContent='雲端登錄失敗：'+(err.code==='auth/operation-not-allowed'?'旅客驗證尚未開啟':err.code==='PERMISSION_DENIED'||err.code==='permission-denied'?'排行榜權限尚未開啟':err.message||'請稍後重試');
-  button.disabled=false;
+  $('savedNotice').textContent='雲端登錄失敗：'+(err.code==='auth/operation-not-allowed'?'旅客驗證尚未開啟':err.code==='PERMISSION_DENIED'||err.code==='permission-denied'?(code?'旅客暱稱尚未開啟，可清空暱稱後重試':'排行榜權限尚未開啟'):err.message||'請稍後重試');
+  button.disabled=false;$('guestCode').disabled=$('guestNameField').hidden;
  }
 };
 hud(true);requestAnimationFrame(frame);
