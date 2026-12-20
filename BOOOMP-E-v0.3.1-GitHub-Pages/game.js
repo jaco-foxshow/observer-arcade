@@ -101,14 +101,14 @@ let serial=0;let w=480,h=250,last=performance.now(),dirtyHud=true,record={score:
 let roundId=0,roundPlayer=null,rankModule=null,rankStop=null,rankBusy=false,rankReady=false;
 try{muted=localStorage.getItem('boom-pie-muted')==='1';}catch(e){}
 function saveMute(){try{localStorage.setItem('boom-pie-muted',muted?'1':'0')}catch(e){}}
-function ranking(){if(!rankModule)rankModule=import('./cloud-ranking.js?v=guest1219').catch(e=>{rankModule=null;throw e});return rankModule}
+function ranking(){if(!rankModule)rankModule=import('./cloud-ranking.js?v=guest-width1220').catch(e=>{rankModule=null;throw e});return rankModule}
 function updateRecord(){ $('best').textContent=rankReady?String(record.score||0).padStart(6,'0'):'—';$('recordname').textContent=rankReady?(record.name?'雲端王者：'+record.name:'尚無紀錄'):'排行榜未連線';}
 function rankFailed(){rankStop?.();rankStop=null;rankReady=false;updateRecord();const list=$('cloudRows');list.replaceChildren();const item=document.createElement('li');item.textContent='排行榜未連線，請稍後重試';list.append(item)}
 function showRank(rows){rankReady=true;record=rows[0]||{score:0,name:''};updateRecord();const list=$('cloudRows');list.replaceChildren();if(!rows.length){const item=document.createElement('li');item.textContent='尚無紀錄';list.append(item);return}for(const row of rows){const item=document.createElement('li'),score=document.createElement('span');item.textContent=row.name;score.textContent=row.score.toLocaleString('zh-TW');item.append(score);list.append(item)}}
 async function refreshRank(){if(rankStop||rankBusy)return;rankBusy=true;try{const api=await ranking();rankStop=await api.watchScores(showRank,rankFailed)}catch(e){rankFailed()}finally{rankBusy=false}}
 
-function guestCodeValue(){const code=$('guestCode').value;return /^[A-Za-z0-9]{4}$/.test(code)?code:''}
-function showGuestName(player){const field=$('guestNameField'),input=$('guestCode');field.hidden=player?.kind!=='guest';input.disabled=field.hidden;input.value='';input.setCustomValidity('');if(!field.hidden){try{const code=localStorage.getItem('observer-arcade-guest-code')||'';if(/^[A-Za-z0-9]{4}$/.test(code))input.value=code}catch(e){}}}
+function guestCodeValue(){const code=$('guestCode').value;return /^([A-Za-z0-9]{4}|[㐀-䶿一-鿿]{2}|[㐀-䶿一-鿿][A-Za-z0-9]{2}|[A-Za-z0-9][㐀-䶿一-鿿][A-Za-z0-9]|[A-Za-z0-9]{2}[㐀-䶿一-鿿])$/.test(code)?code:''}
+function showGuestName(player){const field=$('guestNameField'),input=$('guestCode');field.hidden=player?.kind!=='guest';input.disabled=field.hidden;input.value='';input.setCustomValidity('');if(!field.hidden){try{const code=localStorage.getItem('observer-arcade-guest-code')||'';if(/^([A-Za-z0-9]{4}|[㐀-䶿一-鿿]{2}|[㐀-䶿一-鿿][A-Za-z0-9]{2}|[A-Za-z0-9][㐀-䶿一-鿿][A-Za-z0-9]|[A-Za-z0-9]{2}[㐀-䶿一-鿿])$/.test(code))input.value=code}catch(e){}}}
 function rememberGuestName(player,code){if(player.kind!=='guest')return;try{if(code)localStorage.setItem('observer-arcade-guest-code',code);else localStorage.removeItem('observer-arcade-guest-code')}catch(e){}}
 $('guestCode').addEventListener('input',()=>{$('guestCode').setCustomValidity('')});
 function lockRoundPlayer(){const id=++roundId;roundPlayer=ranking().then(api=>api.getPlayer()).then(player=>({player}),error=>({error}));$('playerName').textContent='確認角色中…';showGuestName(null);$('save').disabled=true;roundPlayer.then(result=>{if(id!==roundId)return;$('playerName').textContent=result.player?result.player.name:'無法確認角色';showGuestName(result.player);if(state.mode==='over')$('save').disabled=!result.player;if(result.error)$('save').textContent='角色驗證失敗，請重新挑戰'})}

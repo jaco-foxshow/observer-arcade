@@ -144,7 +144,7 @@ if(nativeTouch){
  },{passive:false,capture:true});
 }
 // Legacy browser scores remain untouched and cannot be attributed to a new locked identity.
-const rankingModule=import('./cloud-ranking.js?v=guest1219');
+const rankingModule=import('./cloud-ranking.js?v=guest-width1220');
 let rankState='連接雲端排行榜…',roundPlayer=null;
 function rankStatus(message){rankState=message;for(const id of ['rankStatus','mobileRankStatus'])$(id).textContent=message}
 // Load and play original sound-effect clips, allowing simultaneous sounds.
@@ -206,8 +206,8 @@ function msg(s,t=2.1){game.message=s;game.msgT=t}
 function home(){state='start';game=null;clearInputs();setOverlay('startMenu');$('pause').textContent='暫停';hud(true)}
 function pause(){if(state==='playing'){state='paused';clearInputs();setOverlay('pauseMenu');$('pause').textContent='繼續'}else if(state==='paused'){state='playing';clearInputs();setOverlay(null);$('pause').textContent='暫停';last=performance.now();document.activeElement?.blur()}}
 
-function guestCodeValue(){const code=$('guestCode').value;return /^[A-Za-z0-9]{4}$/.test(code)?code:''}
-function showGuestName(player){const field=$('guestNameField'),input=$('guestCode');field.hidden=player?.kind!=='guest';input.disabled=field.hidden;input.value='';input.setCustomValidity('');if(!field.hidden){try{const code=localStorage.getItem('observer-arcade-guest-code')||'';if(/^[A-Za-z0-9]{4}$/.test(code))input.value=code}catch(e){}}}
+function guestCodeValue(){const code=$('guestCode').value;return /^([A-Za-z0-9]{4}|[㐀-䶿一-鿿]{2}|[㐀-䶿一-鿿][A-Za-z0-9]{2}|[A-Za-z0-9][㐀-䶿一-鿿][A-Za-z0-9]|[A-Za-z0-9]{2}[㐀-䶿一-鿿])$/.test(code)?code:''}
+function showGuestName(player){const field=$('guestNameField'),input=$('guestCode');field.hidden=player?.kind!=='guest';input.disabled=field.hidden;input.value='';input.setCustomValidity('');if(!field.hidden){try{const code=localStorage.getItem('observer-arcade-guest-code')||'';if(/^([A-Za-z0-9]{4}|[㐀-䶿一-鿿]{2}|[㐀-䶿一-鿿][A-Za-z0-9]{2}|[A-Za-z0-9][㐀-䶿一-鿿][A-Za-z0-9]|[A-Za-z0-9]{2}[㐀-䶿一-鿿])$/.test(code))input.value=code}catch(e){}}}
 function rememberGuestName(player,code){if(player.kind!=='guest')return;try{if(code)localStorage.setItem('observer-arcade-guest-code',code);else localStorage.removeItem('observer-arcade-guest-code')}catch(e){}}
 $('guestCode').addEventListener('input',()=>{$('guestCode').setCustomValidity('')});
 function end(reason){state='ended';clearInputs();$('resultTitle').textContent=reason;$('finalScore').textContent=String(game.score);$('resultStats').textContent='波次 '+game.wave+'　擊倒 '+game.kills+'　封印 '+game.captured+'　'+fmt(game.time);$('saveForm').classList.remove('hidden');$('savedNotice').classList.add('hidden');$('nickname').textContent='確認角色中…';$('saveScoreButton').disabled=true;showGuestName(null);const finished=game;roundPlayer.then(({player,error})=>{if(game===finished&&state==='ended'){$('nickname').textContent=player?.name||'無法確認角色，請重新挑戰';showGuestName(player);$('saveScoreButton').disabled=!player}});setOverlay('endMenu');tone(200,.45,'sawtooth',.04,55);hud(true)}

@@ -48,7 +48,7 @@ async function visitor(c){
 }
 export function guestName(code=''){
  if(code==='')return GUEST;
- if(typeof code!=='string'||!(/^[A-Za-z0-9]{4}$/).test(code))throw Error('旅客暱稱需為 4 個半形英數字');
+ if(typeof code!=='string'||!(/^([A-Za-z0-9]{4}|[㐀-䶿一-鿿]{2}|[㐀-䶿一-鿿][A-Za-z0-9]{2}|[A-Za-z0-9][㐀-䶿一-鿿][A-Za-z0-9]|[A-Za-z0-9]{2}[㐀-䶿一-鿿])$/).test(code))throw Error('旅客暱稱需為兩個中文字、四個半形英數字或等寬混合');
  return GUEST+'('+code+')';
 }
 export async function submitScore(player,score,code=''){
