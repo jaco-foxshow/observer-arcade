@@ -228,7 +228,7 @@ function kill(e,attacker,expelled=false){
  game.kills++;addScore(Math.round((boss?1100:e.type==='medium'?150:100)*game.combo),e.x,e.y);burst(e.x,e.y,palette[e.color].light,boss?50:17,boss?140:85);
  if(Math.random()<(boss?.30:.50))game.drops.push({x:e.x,y:e.y,color:e.color,type:e.type,family:e.family,t:12,pull:false});
  tone(boss?110:310,boss?.4:.07,'triangle',.05,boss?650:600);
- if(boss){game.health++;game.maxHealth=Math.max(game.maxHealth,game.health);game.shake=.25;nextWave();msg('魔王擊倒！生命 +1'+(game.drops.some(d=>d.type==='boss'&&d.t===12)?' · 魔王玉璽掉落！':''),3.5);hud(true)}
+ if(boss){game.health++;game.maxHealth=Math.max(game.maxHealth,game.health);const beforeGate=game.gate;game.gate=Math.min(8,game.gate+2);const gateRestored=game.gate-beforeGate;game.shake=.25;nextWave();msg('魔王擊倒！生命 +1 · '+(gateRestored>0?'封印門 +'+gateRestored:'封印門滿血')+(game.drops.some(d=>d.type==='boss'&&d.t===12)?' · 魔王玉璽掉落！':''),3.5);hud(true)}
 }
 function hit(e,amount,attacker,expelled=false){const mul=beats[attacker]===e.color?2:beats[e.color]===attacker?.5:1;e.hp-=amount*mul;e.flash=.1;burst(e.x,e.y,palette[attacker]?.glow||'#d29efa',3,35);if(e.hp<=0){e.dead=true;kill(e,attacker,expelled)}}
 function playerShot(){const p=game.player,c=p.seal?.type==='medium'?p.seal.color:'violet';game.bullets.push({x:p.x,y:p.y-23,v:-300,color:c,t:2,r:hasBuff(p,'red')?6:3,age:0,art:riderForm(p)});p.shotCD=.17;tone(c==='red'?210:c==='green'?370:c==='blue'?510:290,.045,'square',.012,120)}

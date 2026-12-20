@@ -9,7 +9,7 @@
 <main class="cabinet">
 <header class="top">
   <div class="brand"><span class="brandmark"><b>60</b><span>M’ONSTER</span></span><span class="separator"></span><span class="brandtext">OBSERVER GUILD<br><b>觀察者公會　街機部門</b></span></div>
-  <div class="topactions"><span class="version">V0.1.8 · 戰鬥調整</span><button id="mobileRanks" class="small mobile-only" aria-label="雲端排行榜">紀錄</button><button id="sound" aria-label="音效開關" class="small">音效 ON</button><button id="pause" class="small">暫停</button></div>
+  <div class="topactions"><span class="version">V0.1.9 · 魔王獎勵</span><button id="mobileRanks" class="small mobile-only" aria-label="雲端排行榜">紀錄</button><button id="sound" aria-label="音效開關" class="small">音效 ON</button><button id="pause" class="small">暫停</button></div>
 </header>
 <div class="titlebar"><div><span class="eyebrow">EXORCIST / ARCADE</span><h1>驅魔人<span class="dash">－</span><strong>帝獄</strong></h1></div><div class="subtitle">守護封印之門<br><span>渦流。封印。釋放。</span></div></div>
 <section class="machine">
@@ -23,7 +23,7 @@
   <div class="mobilehud"><b id="mobileSeal">空位</b><div class="mobile-boss" aria-label="BOSS 玉璽"><span class="mobile-boss-label">王</span><div class="mobile-boss-slot"><canvas id="mobileBossSlot0" width="22" height="22"></canvas><span id="mobileBossInfo0"></span></div><div class="mobile-boss-slot"><canvas id="mobileBossSlot1" width="22" height="22"></canvas><span id="mobileBossInfo1"></span></div></div><span id="mobileHealth">命 5/5</span><span id="mobileGate">門 8/8</span></div><div class="arena" id="arena"><canvas id="game" width="360" height="480" aria-label="帝獄遊戲畫面"></canvas>
   <div class="overlay" id="overlay">
     <div class="menu" id="startMenu"><div class="menu-kicker">60M’ONSTER ORIGINAL</div><canvas id="hero" width="112" height="100"></canvas><div class="pixel-title">EXORCIST</div><h2>帝獄：封印之門</h2><p>擊倒惡魔，封印牠的玉璽。<br>切換屬性，守住最後的防線。</p><button id="start" class="primary" disabled>讀取素材…</button><button class="textbtn" id="how">玩法說明</button></div>
-    <div class="menu hidden" id="helpMenu"><div class="menu-kicker">HOW TO PLAY</div><h2>封印作戰</h2><div class="helptext"><p><b>移動</b> 方向鍵 / WASD · 手機左側虛擬搖桿</p><p><b>渦流</b> 空白鍵 / J（可按住） · 手機渦流鍵</p><p><b>封印</b> Z / K（按住並靠近玉璽） · 手機封印鍵</p><p><b>釋放</b> X / L（射出牢籠玉璽，貫穿一列魔物）</p><p>紅剋綠、綠剋藍、藍剋紅。相剋傷害 ×2，被剋傷害 ×0.5。無玉璽時為紫色基礎攻擊。</p><p>小怪、中怪有 50% 機率掉落玉璽。牢籠僅一格，小怪只能一次性釋放，中怪可持續發射元素渦流，釋放後清空。敵人越過底線會傷害封印門。</p><p>擊倒魔王生命 +1；30% 掉落魔王玉璽。封印後獨立保留兩枚，第三枚蓋掉最舊，不可釋放。火：攻擊範圍擴大；草：抵擋三次、耗盡後冷卻 10 秒；水：每 10 秒回一滴血。同屬性 BUFF 不疊加。</p><p>每三波為一輪，自然生物與神話生物交替出現。</p></div><button class="primary" id="back">返回</button></div>
+    <div class="menu hidden" id="helpMenu"><div class="menu-kicker">HOW TO PLAY</div><h2>封印作戰</h2><div class="helptext"><p><b>移動</b> 方向鍵 / WASD · 手機左側虛擬搖桿</p><p><b>渦流</b> 空白鍵 / J（可按住） · 手機渦流鍵</p><p><b>封印</b> Z / K（按住並靠近玉璽） · 手機封印鍵</p><p><b>釋放</b> X / L（射出牢籠玉璽，貫穿一列魔物）</p><p>紅剋綠、綠剋藍、藍剋紅。相剋傷害 ×2，被剋傷害 ×0.5。無玉璽時為紫色基礎攻擊。</p><p>小怪、中怪有 50% 機率掉落玉璽。牢籠僅一格，小怪只能一次性釋放，中怪可持續發射元素渦流，釋放後清空。敵人越過底線會傷害封印門。</p><p>擊倒魔王，生命 +1、封印門回復 2 點（最多 8 點）；30% 掉落魔王玉璽。封印後獨立保留兩枚，第三枚蓋掉最舊，不可釋放。火：攻擊範圍擴大；草：抵擋三次、耗盡後冷卻 10 秒；水：每 10 秒回一滴血。同屬性 BUFF 不疊加。</p><p>每三波為一輪，自然生物與神話生物交替出現。</p></div><button class="primary" id="back">返回</button></div>
     <div class="menu hidden" id="ranksMenu"><div class="menu-kicker">GLOBAL KING</div><h2>排行榜前10名</h2><ol id="mobileLeaders" tabindex="0" aria-label="前十名，可捲動"></ol><p id="mobileRankStatus">連接雲端排行榜…</p><button class="primary" id="ranksBack">返回</button></div>
     <div class="menu hidden" id="pauseMenu"><div class="menu-kicker">PAUSED</div><h2>暫停中</h2><button class="primary" id="resume">繼續挑戰</button><button class="textbtn" id="quit">回到主畫面</button></div>
     <div class="menu hidden" id="endMenu"><div class="menu-kicker">MISSION FAILED</div><h2 id="resultTitle">封印之門失守</h2><div class="end-score" id="finalScore">0</div><p id="resultStats"></p><form id="saveForm"><label>登錄角色：<b id="nickname">確認角色中…</b></label><div id="guestNameField" class="guest-name-field" hidden><label for="guestCode">旅客暱稱（共 4 個半形寬度，中文算 2，可留空）</label><div class="guest-name-entry"><span>旅客(</span><input id="guestCode" type="text" maxlength="4" pattern="([A-Za-z0-9]{4}|[㐀-䶿一-鿿]{2}|[㐀-䶿一-鿿][A-Za-z0-9]{2}|[A-Za-z0-9][㐀-䶿一-鿿][A-Za-z0-9]|[A-Za-z0-9]{2}[㐀-䶿一-鿿])" placeholder="帝獄" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="共 4 個半形寬度的旅客暱稱，中文算 2" title="例如：帝獄、AB12、帝A1"><span>)</span></div></div><button type="submit" id="saveScoreButton" class="primary">登錄雲端紀錄</button></form><div id="savedNotice" class="hidden">紀錄已登錄</div><button class="primary secondary" id="retry">再挑戰一次</button><button class="textbtn" id="endHome">回到主畫面</button></div>
@@ -41,6 +41,6 @@
 </main>
 <script src="sprites.js?v=0.1.6"></script>
 <script src="sounds.js?v=0.1.4"></script>
-<script src="game.js?v=rank10-1220"></script>
+<script src="game.js?v=boss-gate019"></script>
 </body>
 </html>
