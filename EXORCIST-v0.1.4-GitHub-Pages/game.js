@@ -3,7 +3,7 @@
 try{window.opener=null}catch(_){} // Same-origin guild tab can pass browser-session Auth without any token or name in the URL.
 function initializeGame(){
 const $=id=>document.getElementById(id), canvas=$('game'), ctx=canvas.getContext('2d');
-const W=360,H=480, GATE_Y=445;
+const W=360,H=480, DEFENSE_Y=300, GATE_Y=445;
 ctx.imageSmoothingEnabled=false;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)), rand=(a,b)=>a+Math.random()*(b-a), distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y), pick=a=>a[Math.floor(Math.random()*a.length)];
 const palette={
@@ -263,7 +263,7 @@ function update(dt){
  p.absorb=pressed('KeyZ')||pressed('KeyK');
  let dx=Number(right)-Number(left),dy=Number(down)-Number(up),v=p.absorb?98:160;
  if(joystick.id!==null){dx=joystick.x;dy=joystick.y}else if(dx&&dy){dx*=.707;dy*=.707}
- p.x=clamp(p.x+dx*v*dt,27,333);p.y=clamp(p.y+dy*v*dt,300,417);
+ p.x=clamp(p.x+dx*v*dt,27,333);p.y=clamp(p.y+dy*v*dt,DEFENSE_Y,417);
  if((pressed('Space')||pressed('KeyJ'))&&!p.absorb&&p.shotCD<=0)playerShot();
  if(isBoss()&&!g.bossSpawned){g.bossSpawned=true;spawnEnemy(waveColor(g.wave),'boss',180)}
  if(g.spawnClock<=0){const c=waveColor(g.wave),forced=g.wave%3===2&&g.waveTime>14?counter[waveColor(g.wave+1)]:null;let col=forced&&Math.random()<.6?forced:(Math.random()<.68?c:pick(colors));const first=g.wave===1&&g.time<2;if(first)col='red';g.spawnCount++;const tier=!first&&(g.spawnCount===2||Math.random()<.30)?'medium':'normal';spawnEnemy(col,tier,first?180:null);if(g.wave>=4&&Math.random()<.25)spawnEnemy(pick(colors),Math.random()<.30?'medium':'normal',rand(36,324));g.spawnClock=isBoss()?3.1:Math.max(.72,1.7-(g.wave-1)*.095)}
@@ -272,9 +272,17 @@ function update(dt){
  for(const e of g.enemies){if(e.dead)continue;e.age+=dt;e.flash=Math.max(0,e.flash-dt);
   if(e.type==='boss'){e.y=Math.min(84,e.y+e.v*dt);if(e.y>=84)e.x=180+Math.sin(e.age*.85)*96;}
   else{e.y+=e.v*dt;e.x=clamp(e.originX+Math.sin(e.age*1.2+e.phase)*17,18,342)}
-  e.shot-=dt;if(e.shot<=0&&e.y>24&&e.y<330){let speed=e.type==='boss'?108:85+Math.min(g.wave*3,38);const a=Math.atan2(p.y-e.y,p.x-e.x);
-   const spreads=e.type==='boss'?[-.45,-.22,0,.22,.45]:[0];for(let spread of spreads){let aa=a+spread;g.danger.push({x:e.x,y:e.y+8,vx:Math.cos(aa)*speed,vy:Math.sin(aa)*speed,color:e.color,t:6,r:e.type==='boss'?4:3})}
-   e.shot=e.type==='boss'?Math.max(.88,1.8-g.wave*.05):rand(3.2,6.2);if(e.type==='boss')tone(90,.11,'triangle',.015,130)
+  e.shot-=dt;if(e.shot<=0&&e.y>24&&e.y<(e.type==='boss'?330:DEFENSE_Y)){
+   const boss=e.type==='boss',speed=boss?108:85+Math.min(g.wave*3,38);
+   if(boss){ // Preserve the original boss spread and tracking.
+    const a=Math.atan2(p.y-e.y,p.x-e.x);
+    for(const spread of [-.45,-.22,0,.22,.45]){const aa=a+spread;g.danger.push({x:e.x,y:e.y+8,vx:Math.cos(aa)*speed,vy:Math.sin(aa)*speed,color:e.color,t:6,r:4})}
+   }else{
+    // Small monsters shoot straight downward; medium monsters aim at the player within ±45° of down.
+    const a=e.type==='normal'?0:clamp(Math.atan2(p.x-e.x,p.y-e.y),-Math.PI/4,Math.PI/4);
+    g.danger.push({x:e.x,y:e.y+8,vx:Math.sin(a)*speed,vy:Math.cos(a)*speed,color:e.color,t:6,r:3});
+   }
+   e.shot=boss?Math.max(.88,1.8-g.wave*.05):rand(3.2,6.2);if(boss)tone(90,.11,'triangle',.015,130)
   }
   if(e.type!=='boss'&&e.y>=GATE_Y-7){e.dead=true;damageGate(1);continue}
   if(distance(e,p)<e.r+13){damagePlayer();if(e.type!=='boss'){e.dead=true;burst(e.x,e.y,palette[e.color].base,8,60)}}
@@ -324,6 +332,17 @@ function sprite(g,img,x,y,w,h){g.drawImage(img,Math.round(x-w/2),Math.round(y-h/
 function spriteFit(g,img,x,y,w,h){let scale=Math.min(w/img.width,h/img.height);sprite(g,img,x,y,img.width*scale,img.height*scale)}
 function line(x1,y1,x2,y2,col,width=1){ctx.strokeStyle=col;ctx.lineWidth=width;ctx.beginPath();ctx.moveTo(Math.round(x1),Math.round(y1));ctx.lineTo(Math.round(x2),Math.round(y2));ctx.stroke()}
 function ring(x,y,r,col){for(let a=0;a<Math.PI*2;a+=.21)rect(ctx,x+Math.cos(a)*r,y+Math.sin(a)*r,2,2,col)}
+// Compact, high-contrast in-field HP bars: no hitbox or gameplay changes.
+function fieldHealth(x,y,w,hp,max,color,label=''){
+ const left=Math.round(x-w/2),top=Math.round(y),ratio=clamp(hp/Math.max(1,max),0,1);
+ rect(ctx,left,top,w,11,'#d0b8d8');rect(ctx,left+1,top+1,w-2,9,'#231927');
+ const fill=Math.round((w-4)*ratio);
+ if(fill>0)rect(ctx,left+2,top+2,fill,7,ratio<=.25?'#e65b68':color);
+ ctx.save();ctx.font='bold 8px monospace';ctx.textAlign='center';ctx.textBaseline='middle';
+ ctx.lineWidth=2;ctx.strokeStyle='#120b1c';ctx.fillStyle='#fff3e9';
+ const text=label+Math.max(0,hp)+'/'+max;
+ ctx.strokeText(text,Math.round(x),top+5.5);ctx.fillText(text,Math.round(x),top+5.5);ctx.restore();
+}
 function draw(t){
  ctx.clearRect(0,0,W,H);ctx.save();
  if(game?.shake>0)ctx.translate(Math.round(rand(-2,2)),Math.round(rand(-2,2)));
@@ -339,8 +358,8 @@ function draw(t){
  }
  const g=game,p=g.player;
  // visual boundary between the arena and the player's defensive zone
- ctx.fillStyle='#7e45990a';ctx.fillRect(22,300,316,145);
- for(let x=23;x<337;x+=12)rect(ctx,x,300,4,1,'#4b3058');
+ ctx.fillStyle='#7e45990a';ctx.fillRect(22,DEFENSE_Y,316,GATE_Y-DEFENSE_Y);
+ for(let x=23;x<337;x+=12)rect(ctx,x,DEFENSE_Y,4,1,'#4b3058');
  // score relics and suction effects
  for(const d of g.drops){const color=palette[d.color].glow;if(d.t<2&&Math.floor(t/90)%2===0)continue;const size=d.type==='boss'?22:d.type==='medium'?19:16;ring(d.x,d.y,size*.52+(Math.sin(t*.009)+1),d.type==='boss'?'#f6cc6a':color);spriteFit(ctx,sealArt(d),d.x,d.y,size,size+1);if(d.pull){for(let k=0;k<7;k++){let q=((k/7+t*.0015)%1),xx=d.x+(p.x-d.x)*q,yy=d.y+(p.y-d.y)*q;rect(ctx,xx,yy,2,2,color)}}}
  if(p.absorb){let col='#c89cf9';for(let i=0;i<4;i++){let r=17+i*8+Math.sin(t*.01+i)*3;for(let a=.8;a<Math.PI*2-.8;a+=.24){const x=p.x+Math.cos(a)*r,y=p.y+2+Math.sin(a)*r*.65;rect(ctx,x,y,2,2,col)}}for(let i=0;i<18;i++){let a=(i/18)*Math.PI*2+t*.004,r=22+((t*.022+i*17)%85);rect(ctx,p.x+Math.cos(a)*r,p.y+Math.sin(a)*r,2,2,'#975fc1')}}
@@ -363,6 +382,9 @@ function draw(t){
  if(hasBuff(p,'green')&&p.shield>0){for(let i=0;i<p.shield;i++){const a=(-2+i)*.58;rect(ctx,p.x+Math.sin(a)*28-2,p.y-10-Math.cos(a)*21,4,4,'#a9ef63')}ring(p.x,p.y,31,'#619a4a')}
  for(const v of g.particles){ctx.globalAlpha=clamp(v.t/.35,0,1);rect(ctx,v.x,v.y,v.size,v.size,v.color)}ctx.globalAlpha=1;
  ctx.font='bold 10px monospace';ctx.textAlign='center';for(const f of g.floating){ctx.globalAlpha=clamp(f.t/.4,0,1);ctx.fillStyle='#120b16';ctx.fillText(f.text,Math.round(f.x+1),Math.round(f.y+1));ctx.fillStyle=f.color;ctx.fillText(f.text,Math.round(f.x),Math.round(f.y))}ctx.globalAlpha=1;
+ // Place both meters after effects so they stay readable during combat.
+ fieldHealth(p.x,p.y+29,48,g.health,g.maxHealth,'#db687f');
+ fieldHealth(W/2,GATE_Y+20,88,g.gate,8,'#a786e5','GATE ');
  if(g.stageFlash>0){ctx.globalAlpha=Math.min(1,g.stageFlash*1.4);rect(ctx,70,190,220,44,'#140d20e8');rect(ctx,70,190,220,1,'#ac83c5');rect(ctx,70,233,220,1,'#ac83c5');ctx.fillStyle='#e8caf8';ctx.font='bold 20px monospace';ctx.fillText(isBoss()?'BUG':'WAVE '+String(g.wave).padStart(2,'0'),180,217);ctx.globalAlpha=1}
  if(g.flash>0){ctx.fillStyle='#e5556540';ctx.fillRect(0,0,W,H)}ctx.restore()
 }
