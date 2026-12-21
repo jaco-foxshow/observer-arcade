@@ -23,7 +23,7 @@ const districtFor=n=>DISTRICTS[(n-1)%DISTRICTS.length];
 const initialOrders=[1,2,2,1,2,2,1,2,2,1,2,2,1,2,2,1,2,2];
 let best=0;try{best=Number(localStorage.getItem('pizza-boy-best-v01'))||0}catch(e){}
 $('best').textContent=padded(best);
-const state={mode:'menu',stage:1,score:0,stock:30,maxStock:30,hp:3,progress:0,speed:BASE_SPEED,stageEnd:3200,lane:1,y:LANE_Y[1],carryPenalty:0,combo:0,peakCombo:0,stageOrdersDone:0,olliePay:0,airPay:0,blockPay:0,lastBlockBonus:0,photoPay:0,photoCount:0,photos:[],settlement:null,trick:'grab',jumpStart:-100,jumpEnd:-100,t:0,throwUntil:-100,hurtUntil:-100,throwAt:-100,stageStart:0,stageBanner:0,houses:[],obstacles:[],sewers:[],flights:[],fx:[],delivered:0,orders:0,sewerCount:0,loss:0,deliveryPay:0,tipPay:0,sewerPay:0,penaltyPay:0,dirty:true,toastUntil:0,shake:0};
+const state={mode:'menu',stage:1,score:0,stock:30,maxStock:30,hp:3,progress:0,speed:BASE_SPEED,stageEnd:3200,lane:1,y:LANE_Y[1],carryPenalty:0,combo:0,peakCombo:0,stageOrdersDone:0,olliePay:0,airPay:0,blockPay:0,lastBlockBonus:0,photoPay:0,photoCount:0,photos:[],settlement:null,trick:'grab',trickTier:0,jumpStart:-100,jumpEnd:-100,t:0,throwUntil:-100,hurtUntil:-100,throwAt:-100,stageStart:0,stageBanner:0,houses:[],obstacles:[],sewers:[],flights:[],fx:[],delivered:0,orders:0,sewerCount:0,loss:0,deliveryPay:0,tipPay:0,sewerPay:0,penaltyPay:0,dirty:true,toastUntil:0,shake:0};
 let muted=false;try{muted=localStorage.getItem('pizza-boy-muted')==='1'}catch(e){}
 // Web Audio is unlocked on a real interaction, including mobile touch and keyboard.
 let audio=null,master=null,sfxBus=null,musicBus=null,resumePromise=null;
@@ -219,8 +219,8 @@ function buildStage(n,carryPenalty=0){
  }
  state.dirty=true;toast((n>1?'上區獎金 '+money(state.lastBlockBonus)+' · ':'')+districtFor(n).name+' · 第 '+n+' 街區 · 配給 '+state.stock+' 片'+(state.carryPenalty?'（扣 '+state.carryPenalty+'）':''),3.5)
 }
-function start(){lockPizzaRound();audioReady();Object.assign(state,{stage:1,score:0,hp:MAX_HP,t:0,delivered:0,orders:0,sewerCount:0,loss:0,deliveryPay:0,tipPay:0,sewerPay:0,penaltyPay:0,combo:0,peakCombo:0,stageOrdersDone:0,olliePay:0,airPay:0,blockPay:0,lastBlockBonus:0,photoPay:0,photoCount:0,photos:[],settlement:null,trick:'grab',shake:0});clearPhotoViews();buildStage(1);mode('playing');sfx('stage');canvas.focus({preventScroll:true})}
-function home(){Object.assign(state,{hp:MAX_HP,score:0,t:0,stage:1,delivered:0,orders:0,deliveryPay:0,tipPay:0,sewerPay:0,penaltyPay:0,sewerCount:0,loss:0,combo:0,peakCombo:0,stageOrdersDone:0,olliePay:0,airPay:0,blockPay:0,lastBlockBonus:0,photoPay:0,photoCount:0,photos:[],settlement:null,trick:'grab'});clearPhotoViews();buildStage(1);hideToast();mode('menu')}
+function start(){lockPizzaRound();audioReady();Object.assign(state,{stage:1,score:0,hp:MAX_HP,t:0,delivered:0,orders:0,sewerCount:0,loss:0,deliveryPay:0,tipPay:0,sewerPay:0,penaltyPay:0,combo:0,peakCombo:0,stageOrdersDone:0,olliePay:0,airPay:0,blockPay:0,lastBlockBonus:0,photoPay:0,photoCount:0,photos:[],settlement:null,trick:'grab',trickTier:0,shake:0});clearPhotoViews();buildStage(1);mode('playing');sfx('stage');canvas.focus({preventScroll:true})}
+function home(){Object.assign(state,{hp:MAX_HP,score:0,t:0,stage:1,delivered:0,orders:0,deliveryPay:0,tipPay:0,sewerPay:0,penaltyPay:0,sewerCount:0,loss:0,combo:0,peakCombo:0,stageOrdersDone:0,olliePay:0,airPay:0,blockPay:0,lastBlockBonus:0,photoPay:0,photoCount:0,photos:[],settlement:null,trick:'grab',trickTier:0});clearPhotoViews();buildStage(1);hideToast();mode('menu')}
 function pause(){if(state.mode==='playing'){hideToast();mode('paused')}else if(state.mode==='paused'){audioReady();mode('playing');canvas.focus({preventScroll:true})}}
 $('start').onclick=()=>openBriefing('menu');$('retry').onclick=()=>openBriefing('over');$('begin').onclick=start;$('pause').onclick=pause;$('resume').onclick=pause;$('quit').onclick=home;$('home').onclick=home;$('help').onclick=()=>openBriefing('menu');$('back').onclick=closeBriefing;$('nextBlock').onclick=continueStage;
 function worldX(x){return x-state.progress}
@@ -234,7 +234,15 @@ function findTarget(){
 }
 function fx(x,y,label,col='#ffe087',kind='text'){state.fx.push({x,y,label,col,t:state.t,life:kind==='drop'?.50:.72,kind})}
 function trickName(n){return n>=10?'車輛解鎖':n>=7?'倒立':n>=5?'轉身':n>=3?'翻板':'抓板'}
-function currentTrick(n){return n>=10?pick(['kickflip','spin','handstand','heelflip','360','backflip']):n>=7?'handstand':n>=5?'spin':n>=3?'kickflip':'grab'}
+// Keep the original unlock thresholds; vary the actual move per jump, not per photograph.
+function currentTrick(n){
+ const tier=n>=10?10:n>=7?7:n>=5?5:n>=3?3:0,previousTier=state.trickTier;
+ state.trickTier=tier;
+ if(tier===0)return 'grab';
+ if(tier>previousTier)return tier===10?pick(['heelflip','360','backflip']):tier===7?'handstand':tier===5?'spin':'kickflip';
+ const unlocked=tier===10?['kickflip','spin','handstand','heelflip','360','backflip']:tier===7?['grab','kickflip','spin','handstand']:tier===5?['grab','kickflip','spin']:['grab','kickflip'];
+ return pick(unlocked.filter(move=>move!==state.trick));
+}
 function jump(){if(state.t<state.jumpEnd+.06)return;state.trick=currentTrick(state.combo);state.jumpStart=state.t;state.jumpEnd=state.t+.79;sfx('jump')}
 function canThrowHere(){const x=playerWorldX();return state.houses.some(h=>!h.passed&&h.delivered+h.pending<h.need&&Math.abs(h.x-x)<=THROW_FRONTAGE)}
 function airborne(){return state.t>=state.jumpStart&&state.t<state.jumpEnd}
@@ -254,7 +262,7 @@ function arrive(f){
  else{state.loss++;fx(f.targetX,f.targetY,'MISS','#ffd3a4','drop')}
 }
 function collide(o){
- if(o.hit)return;o.hit=true;state.combo=0;state.trick='grab';state.hp=Math.max(0,state.hp-1);state.hurtUntil=state.t+.48;state.shake=state.t+.20;
+ if(o.hit)return;o.hit=true;state.combo=0;state.trick='grab';state.trickTier=0;state.hp=Math.max(0,state.hp-1);state.hurtUntil=state.t+.48;state.shake=state.t+.20;
  if(state.stock>0){state.stock--;state.loss++;fx(playerWorldX()+12,state.y+5,'','', 'drop')}
  const pay=Math.min(COLLISION_COST,state.score);state.score-=pay;state.penaltyPay+=pay;state.dirty=true;fx(playerWorldX(),state.y-33,'−1 HP  −$'+pay,'#ff9e85');toast('撞到了！活力 −1 · COMBO 歸零',1.0);sfx('hurt');if(state.hp<=0)finish()
 }
@@ -496,7 +504,7 @@ function drawHeroFallback(x,y,pose='ride',view=state){
 // v0.1.5 — independent pixel-art assets, original hitboxes and timing retained.
 const ART={};
 const artNames=[...DISTRICTS.flatMap(d=>d.scenes),'house-1','house-2','house-3','house-4',
- 'hero-ride','hero-throw','hero-grab','hero-headstand','car-yellow','car-blue','car-red','car-cream',
+ 'hero-ride','hero-throw','hero-grab','hero-headstand','hero-trick-grab','hero-trick-flip','hero-trick-boost','car-yellow','car-blue','car-red','car-cream',
  'scooter-blue','scooter-coral','scooter-mint','bike-bmx','bike-road','bike-city','dog-shiba','dog-dachshund','dog-taiwan',
  'cat-orange','cat-black','cat-tuxedo','fx-dust','fx-launch','fx-flip','fx-spin','fx-star','fx-dash','fx-orbit','fx-max','pizza-flight','fx-delivery','fx-coins','pizza-drop','fx-impact','fx-heart','fx-flash'];
 for(const n of artNames){const a=new Image();a.src='assets/'+n+'.webp'+(n==='taipei-station'?'?v=0112':n==='taipei-xinyi'?'?v=0111':'');ART[n]=a}
@@ -572,8 +580,12 @@ function drawAnimal(o,x,y){
 }
 function drawHero(x,y,pose='ride',view=state){
  const jumping=pose==='jump',p=jumping?clamp((view.t-view.jumpStart)/(view.jumpEnd-view.jumpStart),0,1):0,
- jh=jumping?visualJumpHeight(view):0,bob=pose==='ride'?Math.sin(view.t*16)*.6:0,trick=jumping?view.trick:'grab',
- name=jumping?(trick==='handstand'&&p>.15&&p<.85?'hero-headstand':'hero-grab'):pose==='throw'?'hero-throw':'hero-ride';
+ jh=jumping?visualJumpHeight(view):0,bob=pose==='ride'?Math.sin(view.t*16)*.6:0,trick=jumping?view.trick:'grab';
+ // Draw the real move, including its current animation phase. The camera uses this same renderer.
+ const trickArt={grab:'hero-trick-grab',kickflip:'hero-trick-flip',spin:'hero-ride',
+  handstand:p>.10&&p<.90?'hero-headstand':'hero-trick-grab',heelflip:'hero-grab',360:'hero-trick-boost',backflip:'hero-trick-grab'};
+ let name=jumping?(trickArt[trick]||'hero-trick-grab'):pose==='throw'?'hero-throw':'hero-ride';
+ if(jumping&&!art(name))name='hero-grab';
  if(!art(name)){drawHeroFallback(x,y,pose,view);return}
  ellipse(x,y+7,20,5,'#3e4456');
  if(view===state&&pose==='ride'&&state.mode==='playing'){ctx.save();ctx.globalAlpha=.56+.22*Math.sin(view.t*15);artBottom('fx-dust',x-31,y+7,23,10);ctx.restore()}
@@ -585,11 +597,15 @@ function drawHero(x,y,pose='ride',view=state){
  ctx.translate(Math.round(x),Math.round(y-jh+bob+8));
  if(pose==='hurt'&&Math.floor(view.t*16)%2===0)ctx.globalAlpha=.60;
  if(jumping&&trick!=='handstand'){
-  if(trick==='spin'||trick==='360'){const c=Math.cos(p*TAU);ctx.scale((c<0?-1:1)*Math.max(.4,Math.abs(c)),1)}
-  else if(trick==='backflip') {ctx.translate(0,-27);ctx.rotate(p*TAU);ctx.translate(0,27)}
-  else if(trick==='kickflip'||trick==='heelflip'){ctx.rotate(Math.sin(p*TAU)*.19*(trick==='heelflip'?-1:1))}
+  const turnAroundCenter=angle=>{ctx.translate(0,-27);ctx.rotate(angle);ctx.translate(0,27)};
+  if(trick==='spin'||trick==='360'){
+   const c=Math.cos(p*TAU);if(trick==='360')turnAroundCenter(Math.sin(p*TAU)*.48);
+   ctx.scale((c<0?-1:1)*Math.max(.4,Math.abs(c)),1);
+  }else if(trick==='backflip')turnAroundCenter(p*TAU);
+  else if(trick==='kickflip'||trick==='heelflip')turnAroundCenter(Math.sin(p*TAU)*.28*(trick==='heelflip'?-1:1));
+  else if(trick==='grab')turnAroundCenter(-Math.sin(Math.PI*p)*.17);
  }
- artBottom(name,0,0,57,57);
+ artBottom(name,0,0,name==='hero-trick-boost'?64:57,57);
  ctx.restore();
 }
 function artPizza(x,y,scale=1,angle=0){
