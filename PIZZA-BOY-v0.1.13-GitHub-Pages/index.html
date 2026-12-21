@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#172b32">
+<title>披薩小弟：美食星人歷險記</title>
+<link rel="stylesheet" href="style.css?v=0113">
+</head>
+<body>
+<main class="machine">
+  <header class="top">
+    <div class="brand"><strong>60<span>M’ONSTER</span></strong><span class="vline"></span><div class="brand-text">OBSERVER GUILD<small>觀察者公會 · 街機部門</small></div></div>
+    <div class="actions"><button id="sound" aria-label="切換音樂與音效">♫ 音樂＋音效</button><button id="pause" disabled aria-label="暫停遊戲">Ⅱ 暫停</button></div>
+  </header>
+  <div class="hud" aria-live="off">
+    <div class="stat"><span>WAGE · 工資</span><strong id="score">$000000</strong></div>
+    <div class="stat pizzas"><span>PIZZA · 剩餘披薩</span><strong id="stock">30 <small>/ 30</small></strong></div>
+    <div class="stat vitality"><span>ENERGY · 活力</span><div class="hearts" id="hearts" aria-label="3 點活力"><i></i><i></i><i></i></div></div>
+    <div class="stat block"><span id="district">BLOCK · 台北</span><strong><span id="stage">01</span> <small id="blockComplete">0/18</small></strong><div class="progress" aria-label="街區進度"><div id="progress"></div></div></div>
+    <div class="stat combo" id="comboStat"><span>OLLIE · COMBO</span><strong id="combo">0</strong><small id="comboTrick">抓板</small></div>
+    <div class="stat best"><span>BEST · 最高工資</span><strong id="best">$000000</strong></div>
+  </div>
+  <section class="stage" aria-label="披薩小弟遊戲">
+    <canvas id="game" width="480" height="270" tabindex="-1" aria-label="橫向滑板送披薩"></canvas>
+    <div class="toast" id="toast" role="status"></div>
+    <div id="menu" class="overlay">
+      <div class="menu-card">
+        <div class="eyebrow">60M’ONSTER ORIGINAL</div>
+        <div class="pixel-pizza" aria-hidden="true"></div>
+        <h1>PIZZA <em>BOY</em></h1>
+        <h2>披薩小弟：美食星人歷險記</h2>
+        <p>溜滑板看風景，賺錢錢，吃披薩！</p>
+        <button id="start" class="primary">準備開始上班 <span>READY</span></button>
+        <div class="menu-links"><button id="help" class="link">玩法說明</button><button id="rankMenu" class="link">🏆 雲端排行榜</button></div>
+      </div>
+    </div>
+    <div id="paused" class="overlay hidden"><div class="menu-card"><h1>BREAK</h1><h2>休息一下</h2><button id="resume" class="primary">繼續外送</button><button id="quit" class="link">回主畫面</button></div></div>
+  </section>
+  <div id="blockReport" class="overlay photo-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="blockTitle">
+    <div class="menu-card block-report">
+      <div class="eyebrow">PHOTO REWARD</div>
+      <h2 id="blockTitle">街區完成！</h2>
+      <div class="reward-label">星探照片獎金</div>
+      <div id="blockPhotoReward" class="wages">+$200</div>
+      <p id="blockRewardDetails"></p>
+      <div id="blockPhotos" class="photo-grid" aria-label="本街區星探照片"></div>
+      <button id="nextBlock" class="primary">繼續下一街區</button>
+    </div>
+  </div>
+    <div id="over" class="overlay photo-overlay hidden" role="dialog" aria-modal="true" aria-label="下班結算">
+      <div class="menu-card result-card">
+        <div class="eyebrow">OFF DUTY!</div>
+        <h1>下班啦！</h1>
+        <div id="wages" class="wages">$0</div>
+        <div class="summary-grid"><span>送達收入</span><b id="deliveryPay">$0</b><span>訂單小費</span><b id="tipPay">$0</b><span>豚跳中外送</span><b id="airPay">$0</b><span>滑板特技</span><b id="olliePay">$0</b><span>街區獎金</span><b id="blockPay">$0</b><span>下水道收入</span><b id="sewerPay">$0</b><span>照片獎金</span><b id="photoPay">$0</b><span>碰撞扣款</span><b id="penaltyPay">−$0</b></div>
+        <p id="resultDetails"></p>
+        <p id="recordNote" class="record-note"></p>
+        <section class="rank-save" aria-label="雲端紀錄">
+          <p>玩家：<strong id="rankPlayer">確認角色中…</strong></p>
+          <label id="rankGuest" hidden>旅客代號（選填）<input id="rankGuestCode" type="text" maxlength="4" placeholder="2 中文／4 英數" autocomplete="off" aria-describedby="rankGuestHint"><small id="rankGuestHint">可留空顯示「旅客」，與公會街機共用代號。</small></label>
+          <button id="rankSave" class="primary" disabled>儲存雲端紀錄</button>
+          <p id="rankSaveStatus" role="status"></p>
+          <button id="rankResult" class="link">查看雲端排行榜</button>
+        </section>
+        <section class="photo-album" aria-label="本次星探照片">
+          <div class="album-title"><h3>本次星探照片</h3><span id="finalPhotoCount">0 張</span></div>
+          <div id="finalPhotos" class="photo-grid"></div>
+          <p id="finalPhotoNote" class="photo-note"></p>
+        </section>
+        <button id="retry" class="primary">再上一班</button>
+        <button id="home" class="link">回主畫面</button>
+      </div>
+    </div>
+  <div id="rankOverlay" class="overlay photo-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="rankTitle">
+    <div class="menu-card rank-card">
+      <h2 id="rankTitle" tabindex="-1">🏆 外送工資排行榜</h2>
+      <p>每位玩家最高工資 · 前 10 名</p>
+      <div id="rankStatus" role="status">排行榜連線中…</div>
+      <ol id="rankRows" class="rank-rows" aria-label="工資排行榜"></ol>
+      <button id="rankRefresh" class="link">重新整理</button>
+      <button id="rankBack" class="primary">返回</button>
+    </div>
+  </div>
+  <div id="helpMenu" class="briefing overlay hidden" role="dialog" aria-modal="true" aria-labelledby="briefingTitle">
+    <article class="briefing-card">
+      <header class="briefing-header">
+        <h2 id="briefingTitle" tabindex="-1">上班須知 <span>PIZZA BOY</span></h2>
+        <span class="briefing-energy" aria-label="3 點活力"><i></i><i></i><i></i><small>3 點活力</small></span>
+      </header>
+      <div class="briefing-content" id="briefingContent">
+        <section class="practice-section" aria-label="操作預覽">
+          <div class="practice-frame">
+            <canvas id="practice" width="320" height="128" aria-label="披薩小弟動作預覽"></canvas>
+            <div id="practiceStatus" class="practice-status" role="status">按鍵試試看</div>
+          </div>
+          <div class="practice-controls" aria-label="操作方式">
+            <button type="button" data-demo="up" aria-label="預覽向上換道"><kbd>↑</kbd><strong>上移</strong></button>
+            <button type="button" data-demo="down" aria-label="預覽向下換道"><kbd>↓</kbd><strong>下移</strong></button>
+            <button type="button" data-demo="throw" aria-label="預覽投擲披薩"><kbd>←</kbd><strong>投擲</strong></button>
+            <button type="button" data-demo="jump" aria-label="預覽豚跳"><kbd>→</kbd><strong>豚跳</strong></button>
+          </div>
+        </section>
+        <div class="briefing-rules">
+          <section class="briefing-rule">
+            <h3>外送任務</h3>
+            <ul>
+              <li>門口亮起時，送足 1 或 2 片披薩。</li>
+              <li>完整訂單可獲得小費。</li>
+              <li>豚跳中外送成功：每片額外 <b>+$50</b>。</li>
+              <li>街區結束依完整訂單戶數加發獎金。</li>
+              <li>剩餘披薩將扣減下一街區的配給。</li>
+              <li>每完成一個街區恢復一點活力。</li>
+            </ul>
+          </section>
+          <section class="briefing-rule">
+            <h3>滑板特技</h3>
+            <ul>
+              <li>COMBO 越高，滑板特技越多。</li>
+              <li>成功跳過障礙 <b>+$50</b>。</li>
+              <li>碰撞時 COMBO 歸零。</li>
+              <li>星探成功拍照：街區完成後每張 <b>+$200</b>。</li>
+            </ul>
+          </section>
+        </div>
+        <p class="briefing-end">九個街區循環外送，活力耗盡即下班並結算總工資！</p>
+      </div>
+      <div class="briefing-actions">
+        <button id="back" class="link">返回</button>
+        <button id="begin" class="primary">開始外送 <span>START</span></button>
+      </div>
+    </article>
+  </div>
+  <div class="controls" aria-label="遊戲操作">
+    <div class="move-pad"><button data-control="up" aria-label="往上移動"><span>▲</span><small>UP</small></button><button data-control="down" aria-label="往下移動"><span>▼</span><small>DOWN</small></button></div>
+    <div class="aim-info" id="aimInfo"><b>準備外送</b><span>↑ ↓ 換道 · ← 送餐 · → 豚跳</span></div>
+    <div class="action-pad"><button data-control="throw" class="throw-btn" aria-label="投擲披薩"><span>THROW</span><small>投擲 · ←</small></button><button data-control="jump" class="jump-btn" aria-label="豚跳"><span>OLLIE</span><small>豚跳 · →</small></button></div>
+  </div>
+  <footer><span>© 60million.monster</span><span>V0.1.13 · 公會街機版</span></footer>
+</main>
+<script src="ranking-ui.js?v=0113"></script>
+<script src="game.js?v=0113"></script>
+<script>setupPizzaRanking();</script>
+</body></html>
