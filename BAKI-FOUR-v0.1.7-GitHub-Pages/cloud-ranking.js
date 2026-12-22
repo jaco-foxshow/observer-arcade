@@ -69,3 +69,5 @@ export async function submitScore(player,score,code=''){
 }
 
 
+// Reuse the same authenticated member connection; never create anonymous accounts for rooms.
+export async function onlineSession(){const c=await connect(),u=c.auth.currentUser;if(!u||u.isAnonymous)throw Error('線上對戰測試僅開放公會會員，請先登入。');return {...c,uid:u.uid}}
