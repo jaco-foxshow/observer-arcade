@@ -6,7 +6,7 @@ const STRIDE=100000000, MAX=999999999999, guestPattern=/^([A-Za-z0-9]{4}|[㐀-�
 const encode=(stage,tenths)=>Number.isSafeInteger(stage)&&stage>=1&&stage<=9999&&Number.isSafeInteger(tenths)&&tenths>=0&&tenths<STRIDE?stage*STRIDE+STRIDE-1-tenths:null;
 const decode=score=>Number.isSafeInteger(score)&&score>=STRIDE&&score<=MAX?{stage:Math.floor(score/STRIDE),tenths:STRIDE-1-score%STRIDE}:null;
 globalThis.BakiCloudScore={encode,decode};
-let apiPromise,identity=null,identityRun='',savedScore=0,saving=false,stop=null,viewEpoch=0;
+let apiPromise,identity=null,identityRun='',savedScore=0,stop=null,viewEpoch=0;
 const api=()=>apiPromise??=import('./cloud-ranking.js?v=017').catch(err=>{apiPromise=null;throw err});
 const identify=()=>api().then(x=>x.getPlayer());
 const originalShow=show,originalMenu=menu,originalRanking=showRanking,originalStart=start,originalResult=showResult;
@@ -22,7 +22,7 @@ start=function(m,level=1){
  if(level===1)playerName='旅客';
  originalStart(m,level);
  if(m==='solo'&&level===1){
-  const id=runId;identityRun=id;savedScore=0;saving=false;
+  const id=runId;identityRun=id;savedScore=0;
   identity=identify().then(player=>({player}),error=>({error}));
   identity.then(v=>{if(runId===id&&v.player)runName=v.player.name});
  }
@@ -47,7 +47,7 @@ showResult=function(win,newDog){
  const id=runId,score=encode(clock.completed,clock.clearTenths),field=document.createElement('section');
  field.className='cloud-save';field.innerHTML='<p class="fine center" id="cloudPilot">確認公會身分中…</p><label id="guestCodeHost" class="pilot-name" hidden>旅客暱稱（選填）<input maxlength="4" placeholder="兩中文或四英數" autocomplete="off"></label><button id="cloudSave" class="full" disabled>儲存雲端紀錄</button><p id="cloudSaveStatus" class="fine center" role="status"></p>';
  $('again').before(field);
- const btn=$('cloudSave'),status=$('cloudSaveStatus'),input=field.querySelector('input'),guestHost=$('guestCodeHost'),pilot=$('cloudPilot');
+ let saving=false;const btn=$('cloudSave'),status=$('cloudSaveStatus'),input=field.querySelector('input'),guestHost=$('guestCodeHost'),pilot=$('cloudPilot');
  identity.then(({player,error})=>{
   if(runId!==id||!field.isConnected)return;
   if(!player){pilot.textContent='公會身分確認失敗';status.textContent='本機紀錄仍已保存。';return}
