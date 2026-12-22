@@ -7,7 +7,7 @@ const encode=(stage,tenths)=>Number.isSafeInteger(stage)&&stage>=1&&stage<=9999&
 const decode=score=>Number.isSafeInteger(score)&&score>=STRIDE&&score<=MAX?{stage:Math.floor(score/STRIDE),tenths:STRIDE-1-score%STRIDE}:null;
 globalThis.BakiCloudScore={encode,decode};
 let apiPromise,identity=null,identityRun='',savedScore=0,stop=null,viewEpoch=0;
-const api=()=>apiPromise??=import('./cloud-ranking.js?v=017').catch(err=>{apiPromise=null;throw err});
+const api=()=>apiPromise??=import('./cloud-ranking.js?v=018').catch(err=>{apiPromise=null;throw err});
 const identify=()=>api().then(x=>x.getPlayer());
 const originalShow=show,originalMenu=menu,originalRanking=showRanking,originalStart=start,originalResult=showResult;
 show=function(...args){viewEpoch++;stop?.();stop=null;return originalShow(...args)};
@@ -16,7 +16,7 @@ menu=function(){
  const field=$('playerName'),host=field?.closest('.pilot-name');
  if(host){host.replaceChildren();host.append('公會身分：');const name=document.createElement('strong');name.textContent='確認中…';host.append(name);identify().then(p=>{if(name.isConnected)name.textContent=p.name},()=>{if(name.isConnected)name.textContent='連線失敗（仍可本機遊玩）'})}
  if($('ranking')){$('ranking').textContent='雲端排行榜';$('ranking').onclick=()=>showRanking(menu)}
- const info=$('modal').querySelector('p.fine.center');if(info)info.textContent='單人破關可儲存雲端紀錄；本機雙人對戰不列入排行榜。線上開房尚未開放。';
+ const info=$('modal').querySelector('p.fine.center');if(info)info.textContent='單人破關可儲存雲端紀錄；本機雙人對戰不列入排行榜。線上對戰不列入排行榜。';
 };
 start=function(m,level=1){
  if(level===1)playerName='旅客';
