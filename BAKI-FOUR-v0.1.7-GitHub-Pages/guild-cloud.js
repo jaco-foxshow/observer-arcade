@@ -7,7 +7,7 @@ const encode=(stage,tenths)=>Number.isSafeInteger(stage)&&stage>=1&&stage<=9999&
 const decode=score=>Number.isSafeInteger(score)&&score>=STRIDE&&score<=MAX?{stage:Math.floor(score/STRIDE),tenths:STRIDE-1-score%STRIDE}:null;
 globalThis.BakiCloudScore={encode,decode};
 let apiPromise,identity=null,identityRun='',savedScore=0,stop=null,viewEpoch=0;
-const api=()=>apiPromise??=import('./cloud-ranking.js?v=018').catch(err=>{apiPromise=null;throw err});
+const api=()=>apiPromise??=import('./cloud-ranking.js?v=019').catch(err=>{apiPromise=null;throw err});
 const identify=()=>api().then(x=>x.getPlayer());
 const originalShow=show,originalMenu=menu,originalRanking=showRanking,originalStart=start,originalResult=showResult;
 show=function(...args){viewEpoch++;stop?.();stop=null;return originalShow(...args)};
