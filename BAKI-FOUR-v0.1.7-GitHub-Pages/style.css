@@ -174,3 +174,27 @@ h2{color:#ecf8ff;text-shadow:0 0 12px #b9e9f74a}
 .cloud-save{border-top:1px solid var(--edge);padding-top:4px;margin-top:8px}.cloud-save button{min-height:44px}.cloud-save label[hidden]{display:none!important}
 /* Online-only controls, without touching the original board or mobile pad. */
 .online-entry{grid-column:1/-1;background:linear-gradient(160deg,#276b9c,#183b61);border-color:#77cfff;color:#d9f3ff;font-weight:800}.online-label{display:block;color:#a9d7f5;font-size:13px;margin-top:16px}.online-code-input{display:block;width:100%;box-sizing:border-box;background:#0a1428;border:1px solid #5b8eaf;border-radius:4px;color:#e4f5ff;text-align:center;font:700 clamp(16px,6vw,23px) ui-monospace,monospace;padding:13px;margin:8px 0;letter-spacing:.09em}.online-code{font:900 clamp(22px,6vw,34px) ui-monospace,monospace;text-align:center;letter-spacing:.08em;color:#a5efff;user-select:all;-webkit-user-select:all;padding:10px 0;overflow-wrap:anywhere}.online-pilots{display:flex;justify-content:space-between;gap:12px;padding:12px;border:1px solid #456483;background:#0b192b}.online-pilots p{margin:0;font-size:14px}.modal{overflow-y:auto;-webkit-overflow-scrolling:touch}
+
+
+/* Mobile results: return is separated from the primary continue action, cloud save below. */
+.modal #backMenu.result-mobile-back{margin-top:16px;min-height:38px}
+.modal #backMenu.result-mobile-back + #again{margin-top:14px}
+.modal .result-mobile-save{margin-top:14px;padding-top:6px}
+/* Suppress iOS press-and-hold selection/callout and repeated-tap zoom on game targets.
+   Do not disable page zoom globally or intercept editable fields / modal scrolling. */
+.cabinet [data-action],.cabinet [data-action] *, .cabinet .board-wrap,.cabinet .board-wrap canvas{
+ touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;
+ -webkit-user-drag:none;-webkit-tap-highlight-color:transparent
+}
+.modal,.modal button,.modal button *{touch-action:manipulation}
+.modal button,.modal button *, .modal canvas{
+ -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-user-drag:none
+}
+.modal canvas{touch-action:manipulation}
+.modal input,.modal textarea,.modal [contenteditable=true]{
+ -webkit-user-select:text;user-select:text;-webkit-touch-callout:default;touch-action:auto
+}
+@media(pointer:coarse),(max-width:699px),(max-height:570px) and (orientation:landscape){
+ .pilot-name input{font-size:16px}
+ .modal button{min-height:44px}
+}

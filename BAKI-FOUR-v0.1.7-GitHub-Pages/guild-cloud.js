@@ -46,7 +46,11 @@ showResult=function(win,newDog){
  if(!clock.completed||!identity||identityRun!==runId)return;
  const id=runId,score=encode(clock.completed,clock.clearTenths),field=document.createElement('section');
  field.className='cloud-save';field.innerHTML='<p class="fine center" id="cloudPilot">確認公會身分中…</p><label id="guestCodeHost" class="pilot-name" hidden>旅客暱稱（選填）<input maxlength="4" placeholder="兩中文或四英數" autocomplete="off"></label><button id="cloudSave" class="full" disabled>儲存雲端紀錄</button><p id="cloudSaveStatus" class="fine center" role="status"></p>';
- $('again').before(field);
+ // Phone layout: keep the non-destructive continue button between return and save.
+ if(typeof matchMedia==='function'&&matchMedia('(pointer:coarse),(max-width:699px),(max-height:570px) and (orientation:landscape)').matches){
+  const back=$('backMenu'),again=$('again');back.classList.add('result-mobile-back');
+  again.before(back);again.after(field);field.classList.add('result-mobile-save');
+ }else $('again').before(field);
  let saving=false;const btn=$('cloudSave'),status=$('cloudSaveStatus'),input=field.querySelector('input'),guestHost=$('guestCodeHost'),pilot=$('cloudPilot');
  identity.then(({player,error})=>{
   if(runId!==id||!field.isConnected)return;
