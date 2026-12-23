@@ -198,3 +198,52 @@ h2{color:#ecf8ff;text-shadow:0 0 12px #b9e9f74a}
  .pilot-name input{font-size:16px}
  .modal button{min-height:44px}
 }
+
+/* V0.1.11: mobile single-player / online focus. P1 stays on the right.
+   Both shared-device players keep the original equal-sized panels. */
+@media (max-width:699px) and (orientation:portrait){
+ .cabinet:has(#keys2[hidden]) .battle{
+  grid-template-columns:minmax(106px,.55fr) minmax(0,1fr);
+  grid-template-rows:minmax(0,1fr) auto;
+  grid-template-areas:"enemy player" "arena player";
+ }
+ .cabinet:has(#keys2[hidden]) .fighter.red{grid-area:enemy;display:flex;padding:3px}
+ .cabinet:has(#keys2[hidden]) .fighter.blue{grid-area:player;padding:4px}
+ .cabinet:has(#keys2[hidden]) .fighterhead{margin:0 0 4px;gap:3px}
+ .cabinet:has(#keys2[hidden]) .fighterhead .eyebrow{display:none}
+ .cabinet:has(#keys2[hidden]) .fighterhead h2{font-size:16px;line-height:1.15}
+ .cabinet:has(#keys2[hidden]) .fighterhead .power{grid-template-columns:auto auto;gap:3px}
+ .cabinet:has(#keys2[hidden]) .red .fighterhead .power{grid-template-columns:auto;gap:1px}
+ .cabinet:has(#keys2[hidden]) .red .power-cells{grid-template-columns:repeat(5,6px);gap:3px 2px}
+ .cabinet:has(#keys2[hidden]) .red .power-cells .battery{width:6px;height:6px}
+ .cabinet:has(#keys2[hidden]) .red .battery::before{left:1px;width:2px;height:2px;top:-2px}
+ .cabinet:has(#keys2[hidden]) .red .board-bottom{font-size:9px;gap:2px;padding:2px 0;white-space:nowrap}
+ .cabinet:has(#keys2[hidden]) .red .next{min-height:27px}
+ .cabinet:has(#keys2[hidden]) .red .next canvas{width:40px;height:26px}
+ .cabinet:has(#keys2[hidden]) .red .next strong{font-size:10px}
+ .cabinet:has(#keys2[hidden]) .arena{grid-area:arena;display:flex;flex-direction:column;align-self:stretch;min-height:0}
+ .cabinet:has(#keys2[hidden]) .arena-top{padding:3px;font-size:9px;justify-content:center}
+ .cabinet:has(#keys2[hidden]) .arena-top b{display:none}
+ .cabinet:has(#keys2[hidden]) .scene{height:clamp(54px,17vw,92px);flex-shrink:0}
+ .cabinet:has(#keys2[hidden]) .scene #arenaNotice{font-size:8px;line-height:1.1;left:0;right:0;bottom:0;padding:1px 2px}
+ .cabinet:has(#keys2[hidden]) .stats{grid-template-columns:repeat(2,minmax(0,1fr));border-left:0;border-top:1px solid var(--edge)}
+ .cabinet:has(#keys2[hidden]) .stats>div{padding:2px}
+ .cabinet:has(#keys2[hidden]) .stat-title{font-size:9px;line-height:1.2;white-space:nowrap}
+ .cabinet:has(#keys2[hidden]) .stats .numbers{flex-wrap:wrap;column-gap:3px;row-gap:0;margin:2px 0;font-size:9px;line-height:1.1}
+ .cabinet:has(#keys2[hidden]) .stats .numbers b{font-size:11px}
+ .cabinet:has(#keys2[hidden]) .part{font-size:9px;padding:1px 0;line-height:1.05}
+ .cabinet:has(#keys2[hidden]) .part b{font-size:8px}
+ .cabinet:has(#keys2[hidden]) .part .slot{gap:2px}
+ .cabinet:has(#keys2[hidden]) .pip{width:5px;height:5px}
+ .cabinet:has(#keys2[hidden]) .red .boardfx{font-size:12px}
+}
+@media (max-height:570px) and (orientation:landscape) and (pointer:coarse){
+ .cabinet:has(#keys2[hidden]) .battle{grid-template-columns:minmax(0,.70fr) minmax(0,1.45fr) minmax(0,1.30fr)}
+ .cabinet:has(#keys2[hidden]) .fighterhead{margin:0;gap:3px}
+ .cabinet:has(#keys2[hidden]) .fighterhead h2{font-size:14px}
+ .cabinet:has(#keys2[hidden]) .red .board-wrap{height:70%;align-self:center}
+ .cabinet:has(#keys2[hidden]) .red .boardfx{font-size:12px}
+}
+@media (max-width:699px) and (orientation:portrait){
+ .cabinet:has(#keys2[hidden]) .stat-title{overflow:hidden;text-overflow:ellipsis}
+}
