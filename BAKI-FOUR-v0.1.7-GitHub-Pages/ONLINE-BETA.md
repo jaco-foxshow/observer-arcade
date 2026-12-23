@@ -10,3 +10,9 @@
 - Tests: syntax, two independent simulated game clients with 4-character code, attack, rematch, 29-second resume, 30-second expiry, and pagehide. Real Firebase emulator exercised public/denied permissions, collision and stale lease behavior, cooldown, claims, disabled switch. Actual signaling module exercised against local Emulator via REST adapter, including collision retry and cleanup (realtime subscription/onDisconnect simulated, not production).
 - Run `node tests/baki-online-v019.cjs` for game simulation. With a local RTDB emulator on port 19090 and private rules file, run `BAKI_RULES_PATH=/path/to/firebase-v0147-baki-public-rules.txt node tests/baki-signal-v019.cjs`.
 - Rollback by reverting the v0.1.9 release commit. Existing published game URL and art remain unchanged.
+
+## v0.1.10 — mobile input hotfix (2026-12-23)
+
+- Mobile result action order: cloud ranking, return to menu, continue/retry, cloud save. Desktop unchanged. Save identity/input/privacy remain intact; no cloud changes.
+- Suppress native touch gestures on gameplay targets; keep modal scrolling and editable form controls. Release online input if pointer capture is lost. No global zoom lock.
+- Chromium iPhone-size/touch emulation passed: result action order, guest input, mock cloud save, continue, held down and release, viewport scale, desktop order; no external requests. Physical iPhone Safari behavior still needs device confirmation. Run `BAKI_CHROMIUM=/path/to/chromium node tests/baki-mobile-v0110.cjs` with Playwright available.
